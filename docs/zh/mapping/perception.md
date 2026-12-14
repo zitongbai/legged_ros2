@@ -110,7 +110,9 @@ legged_elevation:
 
 ## 标定
 
-标定只需两路 IMU。先按上表启动对应传感器，G1 固定头部角度后保持两路 IMU 刚性连接。低头会同时改变平移和旋转，当前 CAD 数值仅供初始化。改变角度后重新标定 `mount_to_lidar_imu`，保留 `lidar_imu_to_cloud` 和固定 Xacro 链。无需启动定位或 GPU 节点。
+标定只需两路 IMU。先按上表启动对应传感器，G1 固定头部角度后保持两路 IMU 刚性连接。无需启动定位或 GPU 节点。
+
+G1 默认外参来自固定低头安装下的实机标定（批次 `20261214_234915_173663`，`full` 模式）。更换机体、调整头部角度或移动雷达后，应重新标定 `mount_to_lidar_imu`，保留 `lidar_imu_to_cloud` 和固定 Xacro 链。以下命令将当前外参用作 `--cad` 参考，因此页面的“相对 CAD”表示相对这次实测值的变化。
 
 ```bash
 cd ~/deploy_ws
