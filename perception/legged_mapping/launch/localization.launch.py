@@ -1,0 +1,59 @@
+"""Run FAST-LIO and the odometry bridge on already published sensor topics."""
+
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+from legged_mapping.lidar_input import fast_lio_inputs, sensor_path
+from legged_mapping.perception_config import perception_config
+import yaml
+
+
+def localization(context):
+    path = Path(perception_config(context, 'localization.yaml'))
+    cfg = yaml.safe_load(path.read_text())
+    if not isinstance(cfg, dict):
+        raise ValueError(f'{path}: expected a localization mapping')
+    selection = LaunchConfiguration('sensors').perform(context) or cfg.get('sensors')
+    inputs = fast_lio_inputs(sensor_path(path, selection))
+    bridge = {'config_file': str(path), 'imu_topic': inputs['common.imu_topic']}
+    auto = LaunchConfiguration('auto_init_on_startup').perform(context).lower()
+    if auto not in ('auto', ''):
+        if auto not in ('true', 'false'):
+            raise ValueError('auto_init_on_startup must be auto, true or false')
+        bridge['auto_init_on_startup'] = auto == 'true'
+    override = LaunchConfiguration('fast_lio_config').perform(context)
+    filename = override or cfg.get('fast_lio_config')
+    if not filename:
+        raise ValueError(f'{path}: missing fast_lio_config')
+    config = Path(filename).expanduser()
+    if not config.is_absolute() and len(config.parts) == 1:
+        config = Path(get_package_share_directory('fast_lio')) / 'config' / config
+    if not config.is_file():
+        raise FileNotFoundError(f'Missing FAST-LIO config: {config}')
+    blind = ParameterValue(LaunchConfiguration('preprocess_blind'), value_type=float)
+    return [
+        Node(package='fast_lio', executable='fastlio_mapping',
+             parameters=[str(config), {**inputs, 'mapping.extrinsic_est_en': False,
+                                       'pcd_save.pcd_save_en': False,
+                                       'preprocess.blind': blind,
+                                       'publish.scan_bodyframe_pub_en': True}]),
+        Node(package='legged_mapping', executable='robot_odom_bridge_node', parameters=[bridge]),
+    ]
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument('robot', default_value=''),
+        DeclareLaunchArgument('config_file', default_value=''),
+        DeclareLaunchArgument('sensors', default_value='',
+                              description='Sensor profile name or YAML path'),
+        DeclareLaunchArgument('auto_init_on_startup', default_value='auto'),
+        DeclareLaunchArgument('fast_lio_config', default_value=''),
+        DeclareLaunchArgument('preprocess_blind', default_value='0.5'),
+        OpaqueFunction(function=localization),
+    ])

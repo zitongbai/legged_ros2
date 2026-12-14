@@ -1,0 +1,7 @@
+inpainting:
+  enable: true
+  fill_nan: false
+  is_height_layer: true
+  layer_name: inpaint
+  extra_params:
+    method: push_pull

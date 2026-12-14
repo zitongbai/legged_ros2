@@ -1,0 +1,12 @@
+cupy-cuda12x==13.6.0
+nvidia-cuda-nvrtc-cu12==12.9.86 ; platform_machine == "x86_64"
+nvidia-cuda-runtime-cu12==12.9.79 ; platform_machine == "x86_64"
+numpy==1.26.4
+scipy==1.13.1
+opencv-python==4.11.0.86
+shapely==2.1.2
+simple-parsing==0.1.9
+docstring-parser==0.18.0
+typing-extensions==4.16.0
+ruamel.yaml==0.19.1
+fastrlock==0.8.4

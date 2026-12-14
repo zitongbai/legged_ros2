@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from legged_mapping.robot_odom_bridge import main
+
+main()

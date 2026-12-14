@@ -1,0 +1,5 @@
+/* livox_lidar_api.h exposes C functions. Keep the SDK's bundled spdlog/fmt
+ * and other C++ implementation symbols private to this shared library. */
+{
+  local: _Z*;
+};

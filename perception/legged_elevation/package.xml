@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>legged_elevation</name>
+  <version>0.1.0</version>
+  <description>Rolling GPU elevation and yaw-aligned height scans.</description>
+  <maintainer email="zitongbai@outlook.com">xiaobaige</maintainer>
+  <license>MIT</license>
+  <exec_depend>legged_mapping</exec_depend>
+  <exec_depend>legged_msgs</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
+  <exec_depend>sensor_msgs_py</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>tf2_ros_py</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <test_depend>python3-pytest</test_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
