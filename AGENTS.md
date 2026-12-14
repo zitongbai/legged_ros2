@@ -1,41 +1,109 @@
-# Repository Guidelines
+# legged_ros2 Developer & Agent Guidelines
 
-## Project Structure & Module Organization
-- `legged_rl_controller/`: RL controller plugin and supporting C++ headers/sources.
-- `legged_ros2_control/`: ROS 2 hardware interface implementations (e.g., Unitree Go2).
-- `legged_ros2_controller/`: ROS 2 controllers built on top of ros2_control.
-- `legged_robot_description/go2_description/`: URDF/Xacro, meshes, configs, and launch files.
-- `third_party/`: vendored dependencies or external assets.
+This file applies to the entire `legged_ros2` repository—a ROS 2 Humble, `ros2_control`, and ONNX Runtime framework for synchronous RL policy deployment on legged robots.
 
-## Build, Test, and Development Commands
-Run from the workspace root (e.g., `~/legged_ws`), not the package directory:
-- `source /opt/ros/humble/setup.bash`: load ROS 2 environment.
-- `colcon build --symlink-install`: build all packages in the workspace.
-- `colcon build --packages-select legged_ros2_control`: rebuild a single package.
-- `colcon test --packages-select legged_ros2_control`: run package tests/lints.
-- `colcon test-result --verbose`: inspect test and lint results.
-- `ros2 launch go2_description bringup_rl.launch.py`: launch the RL bringup for Go2.
+## Working Directories
 
-## Coding Style & Naming Conventions
-- C++ is the primary language; headers live in `include/`, sources in `src/`.
-- Indentation: 2 spaces for C++ and 4 spaces for Python launch files.
-- Naming: `CamelCase` for classes/types, `snake_case` for variables/functions, and
-  `snake_case` filenames (e.g., `legged_system_interface.cpp`).
-- Follow ROS 2/ament conventions; keep public APIs in headers and register plugins
-  through `pluginlib` XML when applicable.
+- **Git repository root**: `<workspace_root>/src/legged_ros2` (inspect source, edit files, run Git commands here).
+- **ROS 2 workspace root**: `<workspace_root>` (e.g., `~/deploy_ws`). **Run all `colcon` commands from here** (`colcon build`, `colcon test`, `colcon list`, `colcon test-result`) so `build/`, `install/`, and `log/` stay in the workspace root.
+- **Training reference (read-only)**: external training repos (e.g., `terrain_lab`) are strictly read-only for verifying training-side observation math, constants, and data contracts.
 
-## Testing Guidelines
-- Packages enable `ament_lint_auto`/`ament_lint_common` when `BUILD_TESTING` is on.
-- There are no dedicated unit tests currently; if you add tests, place them in a
-  package-level `test/` directory and document how to run them with `colcon test`.
+## Package Layout & Ownership
 
-## Commit & Pull Request Guidelines
-- Recent commits use short, imperative subjects (e.g., “fix bug”, “update readme”).
-  Keep subjects single-line and focused; include context in the body if needed.
-- PRs should describe behavior changes, link relevant issues, and list the `colcon`
-  commands used to validate the change.
+| Path | Responsibility |
+| --- | --- |
+| `core/legged_msgs` | `HeightScan` and `RLDiagnostics` message definitions |
+| `core/legged_ros2_control` | Vendor-agnostic `LeggedSystemInterface`, canonical `/joy` mapping, and `legged_teleop_node` |
+| `core/legged_ros2_controller` | `LeggedController` base class, zero-allocation `JointInterface`, and `StaticController` |
+| `core/legged_rl_controller` | Pure C++ `legged_rl_core` library, thin `LeggedRLController` ROS 2 plugin, and `gtest` suite |
+| `hardware/legged_unitree_hardware` | Unitree Go2/G1 `SystemInterface` plugins, CRC, Joy bridges, and shared `bringup.launch.py` |
+| `perception/legged_mapping` | FAST-LIO input configuration and ground-aligned odometry bridge + tests |
+| `perception/legged_elevation` | GPU elevation mapping and height-scan integration |
+| `robots/{go2,g1,legged}_description` | URDF/Xacro, launch files, controller/teleop YAML, and RL policy bundles |
+| `tools/legged_keyboard_teleop` | Keyboard teleop node for controller switching and `/cmd_vel` |
+| `third_party/` | Untracked local dependencies (`README.md` and `COLCON_IGNORE` are tracked in Git) |
 
-## Configuration & Simulation Notes
-- Sim2Sim/Sim2Real stability depends on joint order, MuJoCo joint `armature`,
-  IMU mounting, and matching joint limits; review `README.md` and robot configs
-  when updating models or policies.
+### Architectural Boundaries
+- Robot descriptions own sensor profiles and driver launch files. Keep localization and calibration as consumers. Never switch robot services from a launch file.
+- Keep `core/` **100% vendor-agnostic** (zero Unitree/Booster SDK headers or dependencies).
+- Keep vendor SDKs and message dependencies isolated in `hardware/` and `third_party/`.
+- Always use the standard `controller_manager/ros2_control_node`; do not reintroduce custom control runtime wrappers.
+
+## Build & Test
+
+`third_party/COLCON_IGNORE` is tracked in Git so plain `colcon build` only builds this repository's packages. Third-party dependencies are installed/built via dedicated scripts in `scripts/`.
+
+### First-Time Dependency Setup (from `<workspace_root>`)
+
+```bash
+# ONNX Runtime (auto-detects x86_64/aarch64; supports --tarball for offline use)
+src/legged_ros2/scripts/setup_third_party.sh
+
+# Pinned Unitree ROS 2 message packages (unitree_api, unitree_go, unitree_hg)
+src/legged_ros2/scripts/build_unitree_msgs.sh
+
+# Optional: Unitree MuJoCo Sim2Sim (MuJoCo 3.3.6 + unitree_sdk2 + unitree_mujoco)
+src/legged_ros2/scripts/setup_unitree_sim.sh
+
+# Optional: Perception stack (Livox-SDK2, livox_ros_driver2, FAST_LIO)
+src/legged_ros2/scripts/build_perception.sh
+```
+
+### Standard Build & Test (from `<workspace_root>`)
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --symlink-install
+```
+
+```bash
+source /opt/ros/humble/setup.bash
+AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 colcon test --return-code-on-test-failure
+colcon test-result --verbose
+```
+
+- For fast iteration on RL code, use `--packages-up-to legged_rl_controller` for build and `--packages-select legged_rl_controller` for test.
+- After modifying shared messages, hardware interfaces, pluginlib exports, or cross-package configs, run a full workspace build and test.
+- Always check error, failure, and skipped counts in `colcon test-result --verbose`, and clearly distinguish unit tests, read-only bringup, Sim2Sim, and real-robot tests when reporting verification.
+
+## Control, Real-Time & Policy Invariants
+
+- **`legged_rl_core` purity**: keep zero ROS 2 / DDS / `ros2_control` dependencies in `include/legged_rl_controller/core/` and `src/core/`. Expose `Policy::configure / reset / step` as the single pure C++ entry point; keep ROS subscriptions, lifecycle, and diagnostics in `src/ros/`.
+- **Thin controller loop**: keep `LeggedRLController::update()` to four core steps—read robot state, collect external input snapshot, run `policy_->step()`, write joint commands—plus non-blocking `RealtimePublisher` diagnostics.
+- **RT path discipline**: pre-allocate all buffers in `on_configure()`. Never call `spin_some()`, `std::cout`, blocking locks, or unnecessary heap allocations inside `read()`, `update()`, or `write()`.
+- **Safe deactivation**: in `on_deactivate()`, always write a safe damping command **before** calling `LeggedController::on_deactivate()` to release loaned interfaces.
+- **Single source of truth & fail-fast**: `config/rl_policy/policy.yaml` (`robot.joint_names`) is the sole authority for policy joint order; map hardware and offline trajectory joints by name. Fail fast on any schema, port, shape, rate (`update_rate` vs `1/dt`), or semantic mismatch—never silently zero-fill or guess.
+- **Observation & perception semantics**:
+  - `HeightScan.msg` carries raw `z_sensor - z_ground` in `header.frame_id`; the policy subtracts `height_offset` exactly once.
+  - Keep quaternion convention (`xyzw` vs Eigen `wxyz`), `yaw_quat` (`atan2`), the two distinct 6D rotation encodings (`yaw_free_rot_tan_norm` vs `rot6d_first_two_cols`), history layout (`term_major` / `frame_major`), perception gate consumption tracking, and action scaling aligned with `terrain_lab` and locked by unit tests.
+- **Safety latching**: stale `cmd_vel` zeros velocity commands; invalid robot state, missing/stale required perception/odom/anchor inputs, inference exceptions, or NaN/Inf outputs/hidden states must latch safe damping until `on_deactivate()` + `on_activate()`.
+
+## Safe Verification (Read-Only & Unitree Sim2Sim)
+
+All bringup launches default to `enable_lowlevel_write:=false` with broadcasters active and motion controllers inactive.
+
+**Read-only bringup (isolated ROS domain, no robot output):**
+```bash
+cd <workspace_root>
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=182
+ros2 launch go2_description bringup_rl.launch.py enable_lowlevel_write:=false
+```
+
+**Unitree MuJoCo Sim2Sim (G1 29-DOF):**
+```bash
+# Terminal 1
+src/legged_ros2/scripts/run_unitree_sim.sh g1 --elastic-band
+
+# Terminal 2
+source src/legged_ros2/scripts/env_unitree_sim.sh
+ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=true
+```
+
+## Coding Style & Delivery
+
+- **Formatting & naming**: C++17 with 2-space indentation; Python with 4-space indentation. Use `CamelCase` for types/classes and `snake_case` for functions, variables, and filenames. Place public headers in `include/`, sources in `src/`, and tests in `test/`.
+- **Plugin consistency**: whenever adding or renaming a plugin, keep `CMakeLists.txt`, `package.xml`, pluginlib XML, Xacro, and controller YAML in sync and run package lints/tests.
+- **Documentation sync**: update `README.md`, `third_party/README.md`, or relevant files under `docs/` whenever interfaces, configs, or launch workflows change.
+- **Commits**: use short, imperative single-line subjects; include behavior changes and exact validation commands in PR descriptions.

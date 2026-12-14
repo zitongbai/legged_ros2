@@ -2,7 +2,7 @@
 
 This document provides instructions on how to use the Legged ROS2 package for controlling and simulating legged robots. Here we take Unitree Go2 as an example, but the same principles can be applied to other legged robots with appropriate modifications.
 
-[TOC]
+All bringup modes default to read-only operation. Controllers can be switched for testing while motor command output remains disabled. Only enable low-level output explicitly in an environment prepared for it. Check the active controller and /rl_controller/diagnostics before interpreting any results.
 
 
 ## Simulation with Unitree Mujoco
@@ -29,12 +29,12 @@ To simulate a legged robot using [Unitree Mujoco](https://github.com/unitreerobo
     ros2 launch go2_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
     ```
 
-Then you can use the joystick to control the robot in the simulation: 
+The joystick selects controllers. Motion in an isolated simulator requires explicit output enablement.
 ```
 LB + A: standup
 LB + B: sit down
 LB + X: start rl controller
-LB + RB: stop all the controllers
+LB + RB: deactivate motion controllers
 ```
 
 ## In Real Robot
@@ -68,31 +68,10 @@ Connect your PC to the robot's onboard computer via Ethernet. Make sure to set t
     source ~/legged_ws/install/setup.bash # Source legged_ros2 workspace
     ros2 launch go2_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
     ```
-Then you can use the joystick to control the robot: 
+The joystick selects controllers. The command above keeps low-level output disabled.
 ```
 L1 + A: standup
 L1 + B: sit down
 L1 + X: start rl controller
-L1 + RB: stop all the controllers
-```
-
-
-## Docker network interface for CycloneDDS
-
-When you use `/root/legged_ws/setup.sh` in Docker, you must specify the network interface for CycloneDDS to work properly. The setup script will determine the network interface as follows:
-
-- If `NET_IF` is set, it uses that interface.
-- Otherwise it auto-detects the default route interface (and falls back to `eth0`).
-
-Examples:
-
-```bash
-# Default interface
-source /root/legged_ws/setup.sh
-```
-
-```bash
-# Force a specific interface
-export NET_IF=eth0
-source /root/legged_ws/setup.sh
+L1 + RB: deactivate motion controllers
 ```

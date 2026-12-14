@@ -40,7 +40,7 @@ colcon build --symlink-install --packages-select legged_ros2_control
 RL 相关构建：
 
 ```bash
-colcon build --symlink-install --packages-select legged_rl_controller go2_description
+colcon build --symlink-install --packages-up-to go2_description
 ```
 
 ## 测试
@@ -78,13 +78,7 @@ ros2 launch g1_description bringup_static.launch.py use_rviz:=true use_rqt_cm:=t
 ros2 launch g1_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
-G1 的 RL policy 路径可以通过 launch 参数覆盖：
-
-```bash
-ros2 launch g1_description bringup_rl.launch.py \
-  onnx_model_path:=/absolute/path/to/policy.onnx \
-  io_descriptors_path:=/absolute/path/to/IO_descriptors.yaml
-```
+默认不写低层命令。G1 默认使用 29 自由度平地策略 `g1_amp_flat`。仿真步骤见 [G1 快速启动](../getting-started/quick-start-g1.md)。入口参数是 `config/ros2_control/rl.yaml` 中的 `policy_config_path`。
 
 ## controller 检查
 
@@ -100,6 +94,7 @@ ros2 control list_hardware_components
 ros2 topic list
 ros2 topic echo /joint_states
 ros2 topic echo /cmd_vel
+ros2 topic echo /rl_controller/diagnostics
 ```
 
 ## TF 检查
@@ -109,32 +104,13 @@ ros2 run tf2_tools view_frames
 ros2 run tf2_ros tf2_echo odom base
 ```
 
-## Mapping
+## 定位与高程图
 
-Go2 地面 odom TF：
-
-```bash
-ros2 launch go2_description ground_odom_tf.launch.py
-```
-
-通用 ground odom TF：
+分别准备传感器、机器人 TF 和关节状态。定位本身只订阅数据。Go2 外接雷达先在独立终端运行 `ros2 launch go2_description sensors.launch.py`。
 
 ```bash
-ros2 launch legged_mapping ground_odom_tf.launch.py \
-  params_file:=/absolute/path/to/ground_odom_tf.yaml
+ros2 launch legged_mapping localization.launch.py robot:=go2
+ros2 launch legged_elevation elevation.launch.py robot:=go2 publish_debug_cloud:=true
 ```
 
-## Motion Capture
-
-```bash
-ros2 launch legged_mocap mocap_pose.launch.py \
-  mocap_type:=nokov \
-  hostname:=192.168.50.95 \
-  frame_id:=world
-```
-
-输出 topic 形式：
-
-```text
-/mocap/<rigid_body>/pose
-```
+G1 默认使用本机 Livox。先手动关闭原厂雷达服务并确认话题停止，再运行 `ros2 launch g1_description sensors.launch.py`。定位和高程图均使用 `robot:=g1`。保留原厂服务时，传感器和定位命令都需追加 `sensors:=unitree`。可传入 `config_file:=/绝对路径/配置.yaml` 覆盖机型配置。服务切换、初始化和离线标定见[感知指南](../mapping/perception.md)。

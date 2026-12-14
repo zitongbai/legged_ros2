@@ -4,47 +4,28 @@
 
 ## 前置条件
 
-需要先安装并构建 Unitree Mujoco。建议使用 Unitree Mujoco 的 C++ simulator，性能更稳定。
-
-在 Unitree Mujoco 的配置中确认：
-
-```yaml
-use_joystick: 1
-```
-
-Unitree Mujoco 默认使用：
-
-```bash
-export ROS_DOMAIN_ID=1
-```
-
-启动任何和仿真通信的 ROS 2 节点前，都应确认终端中的 `ROS_DOMAIN_ID` 一致。
+按[本地依赖说明](../../../third_party/README.md#unitree-sim2sim)构建 ROS 工作区，并在仓库根目录执行 `./scripts/setup_unitree_sim.sh`。使用手柄时，在 `third_party/unitree_mujoco/simulate/config.yaml` 中设置 `use_joystick: 1`。
 
 ## 启动仿真器
 
-在 Unitree Mujoco 的 build 目录中运行：
+在仓库根目录执行以下命令，默认场景为 `scene.xml`。
 
 ```bash
-cd path/to/unitree_mujoco/simulate/build
-./unitree_mujoco
+./scripts/run_unitree_sim.sh go2
 ```
-
-如果仿真器启动时出现 DDS 或环境冲突，可以尝试在一个没有 source ROS 2 setup 的新终端中启动仿真器。
 
 ## 启动 Go2 控制栈
 
-打开新终端：
+另开一个 Bash 或 Zsh 终端，在仓库根目录加载只使用本机回环接口的仿真环境。默认域为 1，若已设置 `ROS_DOMAIN_ID`，请确认与仿真器一致。
 
 ```bash
-source path/to/unitree_ros2/setup_local.sh
-source ~/legged_ws/install/setup.bash
-export ROS_DOMAIN_ID=1
+source scripts/env_unitree_sim.sh
 ros2 launch go2_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
 这会启动：
 
-- Go2 `ros2_control` main loop。
+- 官方 `ros2_control_node`。
 - `robot_state_publisher`。
 - joint/IMU broadcaster。
 - stand/sit static controller。
@@ -53,13 +34,17 @@ ros2 launch go2_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 
 ## 控制器切换
 
-默认按键：
+默认关闭低层写入。若要驱动隔离的仿真器，先确认 ROS 域中没有实机，再显式开启写入。
+
+无手柄时，启动控制栈时加上 `enable_teleop:=false`，在另一个已加载仿真环境的终端运行 `ros2 run legged_keyboard_teleop keyboard_teleop go2`。按 `1` 站立，等待约 5 秒后按 `3` 切换 RL，使用 WASD 移动。详见[键盘遥控面板](keyboard-teleop.md)。
+
+默认手柄按键：
 
 ```text
 LB + A  -> 站立控制器
 LB + B  -> 坐下控制器
 LB + X  -> RL 控制器
-LB + RB -> 停止所有控制器
+LB + RB -> 停用运动控制器
 ```
 
 速度指令会发布到 `cmd_vel`，RL controller 根据 `cmd_vel` 生成相应运动。
@@ -89,11 +74,11 @@ ros2 control list_hardware_interfaces
 
 仿真器和控制节点互相收不到消息时，通常是 DDS 环境或 `ROS_DOMAIN_ID` 不一致。
 
-RL controller 启动后报 ONNX 或 descriptor 错误时，检查：
+RL controller 启动后报 ONNX 或策略配置 错误时，检查：
 
 ```text
 go2_description/config/rl_policy/policy.onnx
-go2_description/config/rl_policy/IO_descriptors.yaml
+go2_description/config/rl_policy/policy.yaml
 ```
 
-两者必须来自同一次策略导出。
+配置必须和模型导出的输入输出及训练预处理一致。

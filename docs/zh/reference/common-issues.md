@@ -53,15 +53,8 @@ source path/to/unitree_ros2/setup_local.sh
 - PC 和机器人是否在同一网络。
 - PC 网卡 IP 是否按 Unitree 文档配置。
 - 是否 source 了 `unitree_ros2/setup.sh`。
-- Docker 中是否设置了 `NET_IF`。
+- CycloneDDS 是否使用了连接机器人的网卡。
 - CycloneDDS 是否绑定到了正确网卡。
-
-Docker 示例：
-
-```bash
-export NET_IF=eth0
-source /root/legged_ws/setup.sh
-```
 
 ## controller configure 失败
 
@@ -85,81 +78,15 @@ ros2 control list_hardware_interfaces
 - pluginlib 注册名错误。
 - 硬件接口初始化失败。
 
-## RL policy 文件找不到
+## RL 配置失败
 
-检查路径：
+先确认 `config/ros2_control/rl.yaml` 中的 `policy_config_path` 指向已安装的 `policy.yaml`。模型路径相对策略文件解析。Go2 自带模型，G1 需另行提供。更新资源后重新构建并加载工作区。
 
-```text
-go2_description/config/rl_policy/policy.onnx
-go2_description/config/rl_policy/IO_descriptors.yaml
-```
+核对模型端口名称、float32 类型、张量形状、观测顺序、每项历史长度、隐状态尺寸及输出关节数。模型频率必须与控制器频率一致。静态形状无法验证训练时的关节顺序，还需检查 `robot.joint_names`、默认姿态、IMU 坐标系、增益和速度范围。
 
-Go2 默认 controller 配置使用 package URL：
+## 控制器激活后保持阻尼
 
-```yaml
-onnx_model_path: "package://go2_description/config/rl_policy/policy.onnx"
-io_descriptors_path: "package://go2_description/config/rl_policy/IO_descriptors.yaml"
-```
-
-如果使用自定义路径，确认 launch 或 YAML 中传入了正确路径。
-
-## Observation term 未注册
-
-现象：
-
-```text
-Observation term '<name>' is not registered.
-```
-
-说明 `IO_descriptors.yaml` 中包含某个 observation term，但 C++ 运行时没有对应实现或注册。
-
-处理：
-
-- 确认 policy 和 descriptor 是否来自当前代码支持的导出。
-- 如果新增了 observation，在 C++ 中实现并注册。
-- 不要只替换 descriptor 而不更新代码。
-
-## ONNX 输入名不匹配
-
-现象：
-
-```text
-Input name <...> not found in observations.
-```
-
-说明 ONNX 模型期望的输入名和 observation manager 生成的 group 名称不一致。
-
-处理：
-
-- 使用同一次导出的 ONNX 和 descriptor。
-- 检查 observation group。
-- 如果只有一个 observation group，当前运行时可能会映射为 `obs`，需要和导出保持一致。
-
-## Action size mismatch
-
-现象：
-
-```text
-Action size mismatch
-```
-
-常见原因：
-
-- policy 输出维度和受控关节数量不一致。
-- `rl_controller.joint_names` 配置错了。
-- 使用了错误机器人对应的 policy。
-- action term 语义改变但 C++ 未同步修改。
-
-## 机器人动作异常但没有报错
-
-优先怀疑顺序问题：
-
-- `rl_controller.joint_names`
-- `IO_descriptors.yaml` 中 `articulations.robot.joint_names`
-- policy action 输出顺序
-- 硬件接口中 joint 到 motor index 的映射
-
-这些顺序只要有一个不一致，程序可能仍能运行，但机器人动作会错误。
+检查 `/rl_controller/diagnostics` 的 `safety_reason` 和输入年龄，确认机器人状态与所有必需输入都已就绪。排除异常后停用再激活控制器。详情见[策略配置](../rl/customization.md)。
 
 ## RViz 中 TF 不完整
 
@@ -175,25 +102,14 @@ ros2 run tf2_tools view_frames
 - joint state broadcaster 未启动。
 - description 中 link/joint 名称和配置不一致。
 - mapping 场景中 FAST-LIO 的 `camera_init -> body` 未发布。
-- `ground_odom_tf_node` 启动早于脚部 TF 可用。
+- 机器人配置中的脚部、锚点或雷达帧与 URDF 不匹配。
 
-## ground_odom_tf_node 退出
+## 缺少里程计或高程图
 
-常见原因：
+确认 `localization.launch.py` 与 `elevation.launch.py` 均指定了 `robot` 或对应的 `config_file`。核对传感器配置中的 IMU 话题（原厂为 `/utlidar/imu_livox_mid360`，本机驱动为 `/livox/imu`）、`/Odometry`、`/joint_states` 和 `/cloud_registered_body` 的时钟与时间戳。
 
-- 配置的 foot frame 不存在。
-- 启动时 joint state/robot state publisher 还没准备好。
-- 脚点少于 3 个。
-- 参数中的旋转顺序或角度单位非法。
-
-推荐启动顺序：
-
-```text
-Livox driver
-FAST-LIO
-bringup_broadcasters
-ground_odom_tf_node
-```
+- 若未启用自动初始化，请在 RL 未激活且机器人静止落地时，按[感知指南](../mapping/perception.md)调用 `/robot_odom_bridge/reset_odom`。
+- 若 `/odom` 正常但没有 `/height_scan`，检查点云帧、同一时刻的传感器 TF、包围盒范围和窗口真实覆盖率。
 
 ## 实机运行前的最低安全清单
 

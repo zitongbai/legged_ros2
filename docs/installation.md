@@ -32,11 +32,10 @@ Before installing Legged ROS2, make sure the following prerequisites are ready:
    cd ~/legged_ws/src
    git clone https://github.com/zitongbai/legged_ros2.git
    ```
-2. **Download ONNX Runtime** to the `third_party` directory:
+2. **Install ONNX Runtime** using the host architecture. See [local dependencies](../third_party/README.md) for the offline option and pinned vendor sources.
    ```bash
-   cd ~/legged_ws/src/legged_ros2/third_party
-   wget https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-linux-x64-1.22.0.tgz
-   tar -xvzf onnxruntime-linux-x64-1.22.0.tgz
+   cd ~/legged_ws/src/legged_ros2
+   scripts/setup_third_party.sh
    ```
 3. **Install dependencies** with `rosdep`:
    ```bash
@@ -48,55 +47,5 @@ Before installing Legged ROS2, make sure the following prerequisites are ready:
    source path/to/your/unitree_ros2/setup.sh  # or setup_local.sh for simulation
    colcon build --symlink-install
    ```
-
-After installation, continue with the [Usage Guide](usage.md).
-
-## Docker Run
-
-If you prefer to use Docker for installation and running Legged ROS2, follow the instructions below.
-
-### Build a production image
-
-From the `legged_ros2` repository root, build the production image with the helper script:
-
-```bash
-docker/build.sh
-```
-
-### Start and initialize the container
-
-Run the container setup script from the `legged_ros2` repository root:
-
-```bash
-docker/run.sh
-```
-
-`docker/run.sh` starts the production container, mounts the local `legged_ros2` repository to `/root/legged_ws/src/legged_ros2`, and performs the one-time workspace initialization inside the container:
-
-- download ONNX Runtime into `third_party` if it is missing
-- install package dependencies with `rosdep`
-- build the workspace with `colcon build --symlink-install` if `install/setup.bash` is not present
-
-If a container with the same name already exists, `run.sh` removes it first and creates a fresh one. After initialization finishes, `run.sh` opens an interactive shell inside the container in the current terminal.
-
-### Enter the running container
-
-Use `docker/enter.sh` when you want to open another terminal in the already running container:
-
-```bash
-docker/enter.sh
-```
-
-`docker/enter.sh` does not create or initialize the container. It only runs `/bin/bash` inside the existing `legged-ros2-humble` container.
-
-Then choose one setup script based on your use case:
-
-```bash
-source /root/legged_ws/setup.sh
-# or
-source /root/legged_ws/setup_local.sh
-```
-
-## What's Next?
 
 After installation, continue with the [Usage Guide](usage.md).

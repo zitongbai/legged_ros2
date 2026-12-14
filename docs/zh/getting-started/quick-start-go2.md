@@ -8,8 +8,8 @@
 
 - 已经 source Unitree ROS 2 setup。
 - 已经 source `~/legged_ws/install/setup.bash`。
-- ONNX Runtime 已放在 `third_party/onnxruntime-linux-x64-1.22.0`。
-- Go2 的 RL policy 和 `IO_descriptors.yaml` 位于 `go2_description/config/rl_policy/`。
+- ONNX Runtime 已放在 `third_party/onnxruntime`。
+- Go2 的 RL policy 和 `policy.yaml` 位于 `go2_description/config/rl_policy/`。
 
 仿真时通常还需要：
 
@@ -32,13 +32,15 @@ ros2 launch go2_description bringup_broadcasters.launch.py
 
 这个 launch 默认：
 
-- 启动 `go2_main_loop`。
+- 启动 `controller_manager/ros2_control_node`。
 - 启动 `robot_state_publisher`。
 - 加载 `joint_state_broadcaster` 和 `imu_state_broadcaster`。
 - `enable_lowlevel_write` 默认为 `false`。
-- `use_rviz` 默认为 `true`。
+- `use_rviz` 默认为 `false`。
 
 ## 启动 RL bringup
+
+默认只读，切换控制器不会向底层发送命令。
 
 仿真中：
 
@@ -69,10 +71,10 @@ ros2 launch go2_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 
 ## 手柄控制
 
-Go2 默认 main loop 配置位于：
+Go2 默认 遥控配置位于：
 
 ```text
-go2_description/config/main_loop/rl.yaml
+go2_description/config/joystick_teleop.yaml
 ```
 
 默认按键绑定：
@@ -84,7 +86,7 @@ LB + X  -> rl_controller
 LB + RB -> off
 ```
 
-速度指令由手柄摇杆转换为 `/cmd_vel`，缩放参数也在 main loop YAML 中配置。
+速度指令由手柄摇杆转换为 `/cmd_vel`，缩放参数也在 `joystick_teleop.yaml` 中配置。
 
 ## 常用检查命令
 

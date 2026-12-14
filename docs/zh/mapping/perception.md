@@ -1,0 +1,173 @@
+# MID-360 定位、高程图与离线标定
+
+## 准备环境
+
+从工作区根目录运行，先按安装指南构建主控。定位依赖需要 vcstool、CMake、PCL 和 ROS 2 Humble。高程图需要系统 Python 3.10、uv 或系统 pip，以及支持 CUDA 12 的 NVIDIA 驱动。
+
+```bash
+cd ~/deploy_ws
+source /opt/ros/humble/setup.bash
+source ~/repos/unitree_ros2/cyclonedds_ws/install/setup.bash
+src/legged_ros2/scripts/build_perception.sh
+src/legged_ros2/scripts/setup_elevation_venv.sh
+```
+
+`scripts/build_perception.sh` 从 `deps.repos` 拉取源码到 `src/legged_ros2/third_party/`。已有的源码目录会复用，请确认版本一致。脚本从工作区根目录构建，产物路径如下。
+
+| 依赖 | 构建目录 | 安装目录 |
+| --- | --- | --- |
+| Livox-SDK2 | `build/livox-sdk/` | `install/livox_sdk/` |
+| Livox ROS 2 驱动 | `build/livox_ros_driver2/` | `install/livox_ros_driver2/` |
+| FAST-LIO | `build/fast_lio/` | `install/fast_lio/` |
+
+驱动直接链接工作区内的 SDK。普通 `colcon build` 会跳过 `third_party/`，清理工作区或更新定位依赖后请重新运行 `scripts/build_perception.sh`。
+
+高程图使用工作区根目录下的 `.venv_elevation`。可在安装前设置 `LEGGED_ELEVATION_VENV`，启动时也可传 `venv_path:=绝对路径`。无需激活 venv。只有高程图进程会加载它。x86_64 使用锁定的 CUDA 12 运行库和 NVRTC，aarch64 使用 JetPack 的 CUDA 12。安装脚本最后会执行 GPU 融合、滚动、清图测试。
+
+## 定位与采样
+
+在每个终端加载下列环境。确认驱动、关节状态和 FAST-LIO 使用同一主机时间基准。
+
+```bash
+cd ~/deploy_ws
+source /opt/ros/humble/setup.bash
+source ~/repos/unitree_ros2/cyclonedds_ws/install/setup.bash
+source install/local_setup.bash
+```
+
+### 选择数据源
+
+传感器启动与定位分开。每个终端都要加载上面的环境。真机使用与机器人匹配的 DDS 网卡和域。以下命令从工作区根目录执行。
+
+**G1 默认启动本机 Livox 驱动。启动前请先[手动关闭原厂雷达服务](#g1-手动切换雷达服务)，确认原厂话题停止。** 若保留原厂驱动，传感器和定位两个入口都要指定 `sensors:=unitree`。
+
+| 数据源 | 传感器启动命令 | 定位参数 | 标定配置 |
+|---|---|---|---|
+| G1 本机 Livox，默认 | `ros2 launch g1_description sensors.launch.py` | `robot:=g1` | `g1_description/config/sensors/livox.yaml` |
+| G1 原厂 | `ros2 launch g1_description sensors.launch.py sensors:=unitree` | `robot:=g1 sensors:=unitree` | `g1_description/config/sensors/unitree.yaml` |
+| Go2 外接 Livox | `ros2 launch go2_description sensors.launch.py` | `robot:=go2` | `go2_description/config/sensors/livox.yaml` |
+
+G1 两个入口都启动躯干 IMU 转换节点，勿重复运行。原厂模式要求机载 `lidar_driver` 已运行。Go2 的参考 IMU 由 `imu_state_broadcaster` 提供。仅回放已有话题时跳过传感器启动。
+
+只想启动本机雷达可用 `ros2 launch legged_mapping lidar.launch.py robot:=g1` 或 `robot:=go2`。此入口仅转交对应描述包，不会启动躯干转换、定位或高程图。它和上表中启动本机 Livox 的命令二选一。启动本机驱动前核对 `config/sensors/MID360_config.json`，G1 雷达为 `.120`，Go2 为 `.20`，示例接收端均为 `192.168.123.200`。可在传感器或独立雷达命令上加 `mid360_config:=/绝对路径/MID360_config.json` 覆盖。保持驱动外参全零。
+
+### G1 手动切换雷达服务
+
+对同一台雷达只运行一个主驱动。所有 launch 和标定工具均不切换原厂服务或运控模式。切换数据源前停止依赖当前话题的定位、标定、导航和策略，确认目标 ROS 域中仅一台机器人。先查询服务。
+
+```bash
+python3 src/legged_ros2/scripts/unitree_lidar.py status
+```
+
+仅计划改用本机 Livox 时执行 `python3 src/legged_ros2/scripts/unitree_lidar.py disable`。确认原厂雷达话题停止后再启动本机驱动。恢复时先停止本机驱动，确认进程退出，然后执行 `python3 src/legged_ros2/scripts/unitree_lidar.py enable`。检查 `/utlidar/imu_livox_mid360` 和 `/utlidar/cloud_livox_mid360` 恢复。脚本通过 Unitree ROS 2 RobotState 接口查询并核对 `lidar_driver` 状态，服务开启不保证传感器已出数。
+
+旧版构建在退出时可能报 `free(): invalid pointer`。重新运行 `src/legged_ros2/scripts/build_perception.sh`，让 SDK 内置的日志库与 ROS 2 的系统 spdlog 隔离。已在断网、无雷达数据的环境验证正常退出，带数据退出仍需真机复测。
+
+实机记录中还发现局部逐点时间倒序。FAST-LIO 去畸变前会排序，扫描结束时间仍取自过滤后末点。当前保留原始逐点时间，动态去畸变需单独验证。
+
+### 启动定位
+
+按上表准备话题，在不同终端运行。已有主控发布关节状态和机器人 TF 时跳过第一行。
+
+```bash
+ros2 launch g1_description bringup_broadcasters.launch.py enable_lowlevel_write:=false
+ros2 launch legged_mapping localization.launch.py robot:=g1
+ros2 launch legged_elevation elevation.launch.py robot:=g1 publish_debug_cloud:=true
+```
+
+定位只启动 FAST-LIO 和 `robot_odom_bridge_node`。高程图仍消费 `/cloud_registered_body`。定位和高程图都接受 `config_file:=/路径/文件.yaml`，优先于 `robot`。默认读取 `<robot>_description/config/perception/`。
+
+- `localization.yaml` 维护根与锚点坐标系、足底接触点、初始化方式、默认 `sensors` 和 `fast_lio_config`。启动参数 `sensors:=名称` 从该文件相邻的 `../sensors/名称.yaml` 查找，也可传绝对文件路径。FAST-LIO 和桥接节点使用同一份 `lidar.imu_topic`。
+- 传感器 YAML 描述 `robot_imu.topic`、`robot_imu.frame_id` 及 `lidar` 的 `cloud_topic`、`imu_topic`、`cloud_format`、`point_time_unit`、`scan_lines`、`scan_rate`。原厂 `pointcloud2_xyzir_time` 选 FAST-LIO 类型 2，要求 float32 的 x、y、z、intensity、time 和 uint16 的 ring。逐点时间相对帧起点，支持 s、ms、us、ns。Livox `livox_custom` 选类型 1，偏移量单位固定为 ns。两款机器人均使用 4 线、10 Hz，关闭特征提取。
+- `fast_lio_config` 可填 FAST-LIO 配置目录中的文件名或绝对路径，当前机型选用 `mid360.yaml`。换雷达时同时核对内部外参。可用 `preprocess_blind` 覆盖最小距离，默认 0.5 米。`auto_init_on_startup:=auto` 使用机型默认值。
+- `elevation.yaml` 使用 ROS 参数格式，必填 `frame_id` 和 `body_frame`。通过 `sensor_frame`、`accepted_cloud_frames`、`cloud_topic`、`output_topic` 和 `odom_frame` 对接数据源。地图参数为 `map_resolution`、`map_length` 和 `enable_visibility_cleanup`。
+
+G1 默认等候手动初始化。仅在 RL 未激活、静态站立且双脚落地时执行下列命令。服务返回表示请求已接收，等待重新采样静止 IMU 后的第一条 `/odom`。Go2 默认自动初始化，可用 `auto_init_on_startup:=false` 关闭。
+
+```bash
+ros2 service call /robot_odom_bridge/reset_odom std_srvs/srv/Trigger '{}'
+ros2 topic echo --once /anchor_pose
+ros2 topic hz /height_scan
+```
+
+在 RViz2 设固定帧为 `odom`，比较 `/cloud_registered` 和 `/legged_elevation/debug_cloud`。平地最低足底应接近零，G1 站立躯干高度约 0.83 m。检查转腰时根节点位置与速度。单独清图可调用 `/legged_elevation/clear_map`。
+
+高程节点按点云事件发布。G1 配置为 21×33，Go2 配置为 11×17。仅使用平地输入的策略不会消费这些数据。通过 `config_file:=/绝对路径/参数.yaml` 修改采样参数，下例使用 Evolution 的前移窗口。策略必须同步修改 `center_offset_xy`。这里仅覆盖其高程输入，未接入 Goal。
+
+```yaml
+legged_elevation:
+  ros__parameters:
+    frame_id: torso_link
+    body_frame: torso_link
+    alignment: yaw
+    size_xy: [3.2, 2.0]
+    center_offset_xy: [1.0, 0.0]
+    resolution: 0.1
+    max_invalid_ratio: 0.30
+```
+
+按机型配置 `body_boxes`，在 `body_frame` 下每六个连续浮点数表示一个包围盒的最小 XYZ 和最大 XYZ。未配置包围盒或填写空数组时只过滤非有限点。即使补全后的高度均为有限数，窗口内未观测或无效的格点占比超过 `max_invalid_ratio` 仍会拒发该帧。
+
+## 标定
+
+标定只需两路 IMU。先按上表启动对应传感器，G1 固定头部角度后保持两路 IMU 刚性连接。低头会同时改变平移和旋转，当前 CAD 数值仅供初始化。改变角度后重新标定 `mount_to_lidar_imu`，保留 `lidar_imu_to_cloud` 和固定 Xacro 链。无需启动定位或 GPU 节点。
+
+```bash
+cd ~/deploy_ws
+tools=src/legged_ros2/tools/legged_calibration
+config=src/legged_ros2/robots/g1_description/config
+cad="$config/calibration/lidar_extrinsics.yaml"
+sensors="$config/sensors/livox.yaml"
+python3 "$tools/web_tool.py" --cad "$cad" --sensors "$sensors"
+```
+
+使用 G1 原厂驱动时将标定配置换成 `config/sensors/unitree.yaml`。本机 Livox 便于对照本机时间，但接收时间与真实采样时间仍有差异。更换驱动时复核轴向、单位与时钟漂移，勿把两台主机间的时间差直接填入 FAST-LIO 雷达和内部 IMU 的时间补偿。
+
+`recorder.py` 与 `web_tool.py` 共用 `--sensors`，校验 `robot_imu.frame_id` 与 `reference_imu_frame`。命令行 `--robot-imu`、`--lidar-imu` 或 `--odom` 优先。省略配置时仍默认订阅 `/<reference_imu_frame>/data` 和 `/livox/imu`。使用 Go2 时改用 Go2 的 CAD 与传感器文件。
+
+实时标定默认把两份文件放在工作区根目录下的同一个批次目录中。路径与启动命令所在目录无关，网页第 4 步会显示实际路径。
+
+```text
+work_dirs/calibration/<机型>/<年月日_时分秒_微秒>/
+├── recording.npz          # 点击“结束采集并求解”时保存
+└── lidar_extrinsics.yaml  # 点击“确认写入 YAML”后保存
+```
+
+机型取自 `--cad` 路径中的 `<机型>_description`，独立模板使用去掉扩展名的文件名。每次启动工具分配一个新批次，写文件时自动创建目录。`--record` 和 `--output` 可以分别指定其他路径。Web 回放保留原输入，不重复录制，确认后将结果保存到新批次。
+
+### 选择模式
+
+| 模式 | 输入及约束 | 写入 `mount_to_lidar_imu` |
+| --- | --- | --- |
+| `cad_prior`（默认） | 双 IMU，平移使用 CAD 软约束。先验标准差默认 0.02 m | XYZ 和 RPY，激励不足的方向可能主要由先验决定 |
+| `full` | 双 IMU，自由求解。平移不可观或预测不确定度过大时拒绝输出 | XYZ 和 RPY |
+| `rotation_only` | 两路角速度，兼容旧 NPZ 和 `--odom` | 仅 RPY，保留原 XYZ |
+
+### 采集和验收
+
+1. 打开终端显示的本地网址，核对两个输入和坐标系。静止时确认两路加速度模长分别接近 9.81 m/s² 或 1 g。检查 YAML 中的 `robot_acc_unit`、`lidar_acc_unit`，可用 `--robot-acc-unit`、`--lidar-acc-unit` 覆盖采集或回放单位。新 NPZ 保留原始数值和单位，回放优先使用显式参数、录制单位、CAD 配置，缺省为 `m_s2`。六自由度求解按 1 g = 9.80665 m/s² 换算，任一路模长中位数超出 7–13 m/s² 时拒绝求解。
+2. 保持两个传感器相对位置固定，分别绕 X、Y、Z 轴往返转动，交替加速、减速、停顿和换向。避免只平移、单轴旋转或持续匀速。角速度能量反映旋转激励，平移预估取自机身角速度。最终求解只用两路时间重叠的有效区间。
+3. 点击“结束采集并求解”。检查三轴角速度和补偿后的比力曲线、`rms_rad_s`、`acc_rms_m_s2`、`cad_difference_deg` 与 `cad_translation_diff_mm`（安装系逐轴差及总距离）。报告中 `t_robot = t_lidar + dt_s`。G1 采用接收时间，还应检查采样抖动。
+4. `translation_std_mm` 是消除常值加速度零偏后、按 0.30 m/s² 标称噪声预测的参考 IMU 系三轴标准差，不能替代实测误差。`null` 表示该方向不可观。`full` 要求最小特征值至少为 10 且三轴标准差均不超过 25 mm。若出现激励不足提示，优先重新采集。用独立录制重复验证，再点击“确认写入 YAML”。试用结果时，将网页显示的 YAML 绝对路径传给启动参数 `lidar_extrinsics_file`。
+
+### 录制和回放
+
+Web 和采集脚本都接受 `--input 录包目录` 或 `--input /路径/recording.npz`。单独运行采集脚本时，终端会打印录制文件的绝对路径。以下以 G1 为例，将 `recording` 设为本次打印的路径。
+
+```bash
+cad=src/legged_ros2/robots/g1_description/config/calibration/lidar_extrinsics.yaml
+sensors=src/legged_ros2/robots/g1_description/config/sensors/livox.yaml
+python3 "$tools/recorder.py" --cad "$cad" --sensors "$sensors" --seconds 30
+recording="$PWD/work_dirs/calibration/g1/<批次目录>/recording.npz"
+python3 "$tools/solver.py" "$recording" --cad "$cad" --mode cad_prior \
+  --cad-prior-sigma 0.02 --output "$(dirname "$recording")/lidar_extrinsics.yaml"
+python3 "$tools/solver.py" "$recording" --cad "$cad" --mode full
+```
+
+命令行求解省略 `--output` 时只打印报告。旧版仅含角速度的 NPZ 应显式指定 `--mode rotation_only`。仅有点云里程计时，采集端用 `--odom /Odometry` 代替雷达 IMU。若里程计姿态对应点云坐标系，再加 `--odom-child lidar_cloud`，求解时去除 `lidar_imu_to_cloud` 的固定旋转。
+
+### 坐标约定
+
+`mount_frame` 必填。`reference_imu_frame` 与机身 IMU 的 `header.frame_id` 一致。`mount_to_reference_imu` 给出参考 IMU 在挂载系中的 XYZ（米）和 RPY（弧度），省略时视为单位变换。双 IMU 求解的是参考 IMU 到雷达 IMU 的相对外参，写回前左乘 `mount_to_reference_imu`。雷达内部的 `lidar_imu_to_cloud` 保持原值。
+
+Go2 启动和可视化时均由 [robot.xacro](../../../robots/go2_description/urdf/robot.xacro) 生成 URDF。`base` 与 `trunk` 重合，`imu_link` 相对 `base` 的设计偏移为 `[-0.02557, 0, 0.04232]` m，RPY 均为零。广播器发布的参考帧为 `imu_link`。离线标定读取 YAML 中的 `mount_to_reference_imu`，测试会核对它与展开后的 Xacro 一致。使用不同硬件版本时，请先核对参考 IMU 的实际安装位置。

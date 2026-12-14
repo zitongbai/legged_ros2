@@ -1,21 +1,21 @@
 # G1 快速启动
 
-> 目前G1的流程尚未调通，请勿使用
+> G1 平地策略用于仿真验证，尚未做实机验证。所有启动模式默认关闭低层写入。
 
-当前仓库已经包含 `g1_description` 和 `legged_ros2_control` 中的 G1 硬件接口实现。G1 的使用方式和 Go2 类似，但具体 policy、网络和安全流程需要按你的 G1 环境确认。
+当前仓库已经包含 `g1_description` 和 `legged_unitree_hardware` 中的 G1 硬件接口实现。G1 的使用方式和 Go2 类似，但具体 policy、网络和安全流程需要按你的 G1 环境确认。
 
 ## 主要文件
 
 G1 description：
 
 ```text
-legged_robot_description/g1_description
+robots/g1_description
 ```
 
 G1 硬件接口：
 
 ```text
-legged_ros2_control/src/robots/unitree_g1
+hardware/legged_unitree_hardware/src/g1_system_interface.cpp
 ```
 
 主要 launch：
@@ -66,19 +66,60 @@ ros2 launch g1_description bringup_static.launch.py use_rviz:=true use_rqt_cm:=t
 ros2 launch g1_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
-G1 的 `bringup_rl.launch.py` 支持通过 launch 参数指定 policy：
+仓库提供 29 自由度平地策略 `g1_amp_flat`。`robots/g1_description/config/rl_policy/` 中的 `policy.onnx` 和 `policy.onnx.data` 必须一起部署。可在 `config/ros2_control/rl.yaml` 中修改 `policy_config_path`。详见[策略配置](../rl/customization.md)。
+
+## Unitree Sim2Sim
+
+先按[依赖说明](../../../third_party/README.md#unitree-sim2sim)构建 ROS 工作区和仿真器。以下三个终端支持 Bash 和 Zsh，均从仓库根目录启动。只在隔离的本机仿真域中开启写入，确认没有实机或其他控制程序接入。默认使用 `lo` 和域 1，已有的 `ROS_DOMAIN_ID` 会保留。
+
+**终端 1** 启动 G1 29 自由度场景。弹力带可以在控制器就绪前托住机器人。
 
 ```bash
-ros2 launch g1_description bringup_rl.launch.py \
-  onnx_model_path:=/absolute/path/to/policy.onnx \
-  io_descriptors_path:=/absolute/path/to/IO_descriptors.yaml
+./scripts/run_unitree_sim.sh g1 --elastic-band
 ```
 
-这两个文件必须来自同一次导出，并和 G1 的 joint order 对齐。
+**终端 2** 启动控制栈。使用命令行发送速度时，关闭手柄节点，避免它不断发布零速度覆盖指令。使用手柄时保留默认的 `enable_teleop:=true`。
+
+```bash
+source scripts/env_unitree_sim.sh
+ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=true enable_teleop:=false
+```
+
+**终端 3** 无手柄时推荐打开[键盘遥控面板](../usage/keyboard-teleop.md)，按 `1` 站立，落地后按 `3` 切换 RL，解除支撑后用 WASD 移动。弹力带仍在 MuJoCo 窗口操作。
+
+```bash
+source scripts/env_unitree_sim.sh
+ros2 run legged_keyboard_teleop keyboard_teleop g1
+```
+
+如果选择手动发送命令，请先退出键盘面板。确认两个广播器均为 active，运动控制器为 inactive。看到 `/lowstate` 持续更新后按 Ctrl+C 结束频率检查，再激活站立控制器。
+
+```bash
+source scripts/env_unitree_sim.sh
+ros2 control list_controllers
+ros2 topic hz /lowstate
+ros2 control switch_controllers --activate stand_static_controller
+```
+
+等待约 5 秒，让关节到达站立姿态。在 MuJoCo 窗口中逐次按 **8** 放长弹力带，直到双脚着地、躯干直立。在默认场景中实测从初始长度按 6 次、每次间隔约半秒即可，实际以落地姿态为准。按 **7** 可收短。静态控制器只跟踪关节姿态，过早完全卸载支撑会使机器人倾倒。保持部分支撑，回到终端 3 执行切换。
+
+```bash
+ros2 control switch_controllers --deactivate stand_static_controller --activate rl_controller
+```
+
+切换成功后在仿真窗口按一次 **9** 解除支撑。该键会切换弹力带状态，如果行走时机器人被拉回原点，请停止发送速度并确认弹力带已经解除。确认机器人能独立站稳、诊断显示 `safety_triggered: false`，再以 20 Hz 发送 5 秒前进指令。停止发布 0.5 秒后策略的速度指令归零。
+
+```bash
+ros2 topic echo /rl_controller/diagnostics --once
+ros2 topic pub -r 20 -t 100 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5}}"
+ros2 topic echo /sportmodestate --once --field position
+```
+
+诊断反映输入和推理状态，无法判断是否摔倒。同步观察仿真窗口和 `/sportmodestate` 的骨盆高度。若机器人已经倾倒，停止发布指令，退出控制栈和仿真器后从带支撑的初始状态重试。
 
 ## 注意事项
 
 - G1 自由度和 Go2 不同，不能直接使用 Go2 policy。
-- `rl_controller.joint_names` 必须和 G1 policy descriptor 中的关节顺序一致。
+- `policy.yaml` 的 `robot.joint_names` 必须和训练导出顺序一致。
 - 实机运行前确认 Unitree G1 底层通信、网络、急停和安全支撑。
 - 如果只是检查模型或状态，优先使用 `bringup_broadcasters.launch.py`。

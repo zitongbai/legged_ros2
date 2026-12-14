@@ -9,10 +9,9 @@
 - 通过 `ros2_control` 暴露关节和 IMU 接口。
 - 支持 Unitree Go2 和 G1 的硬件接口插件。
 - 提供静态姿态控制、RL 控制等 controller 插件。
-- 支持加载 Isaac Lab 导出的 ONNX policy 和 `IO_descriptors.yaml`。
+- 支持加载 Isaac Lab 导出的 ONNX policy 和 `policy.yaml`。
 - 提供 Go2/G1 的机器人描述、控制器配置和 bringup launch。
-- 提供 Go2 + MID360 + FAST-LIO 使用时需要的地面 odom TF 辅助节点。
-- 提供 motion capture pose 发布节点。
+- 支持按机型加载[定位、高程采样与标定配置](../mapping/perception.md)。
 
 ## 运行环境
 
@@ -26,29 +25,7 @@
 
 ## 主要包职责
 
-`legged_ros2_control`
-
-负责启动控制主循环、加载硬件接口、连接 Unitree 底层消息、执行 `read -> update -> write`。Go2 使用 `go2_main_loop`，G1 使用 `g1_main_loop`。
-
-`legged_ros2_controller`
-
-提供非 RL 的 controller 插件，包括 `StaticController`、`RandomTrajController`、`SeparateJointController` 等。常用的站立、坐下姿态由 `StaticController` 配置出来。
-
-`legged_rl_controller`
-
-提供 `LeggedRLController` 插件。它读取关节状态、IMU 和速度指令，构造 observation，调用 ONNX Runtime 执行策略推理，再把 action 转换成关节命令。
-
-`legged_robot_description`
-
-存放机器人模型和运行配置。Go2 和 G1 各自有 description package，包含 URDF/Xacro、RViz 配置、launch 文件、`ros2_control` YAML、main loop YAML，以及 policy 资源。
-
-`legged_mapping`
-
-不直接实现 SLAM。它为外部 LIO 系统提供 `ground_odom_tf_node`，典型使用场景是 Go2 搭载 MID360，通过 Livox driver 和 FAST-LIO 运行建图。
-
-`legged_mocap`
-
-连接 motion capture 后端，将每个刚体的姿态发布为 `/mocap/<rigid_body>/pose`。
+官方控制器管理器驱动控制循环。`core/` 提供共享消息、硬件基类、通用遥控、静态控制和同步策略推理。`hardware/` 包含 Unitree 的硬件插件和遥控桥。`robots/` 提供两套机器人描述及配置。`perception/` 提供定位和高程图采样。详见[系统架构](../architecture/system-overview.md)。
 
 ## 推荐先跑通的路径
 

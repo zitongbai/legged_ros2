@@ -1,130 +1,32 @@
-# How to Modify RL-Related Parts in legged_ros2
+# Deploying an ONNX policy
 
-This guide focuses on modifying the RL pipeline in `legged_ros2`, especially observations and action interfaces.
+Start from [Go2](../robots/go2_description/config/rl_policy/policy.yaml) or the [G1 flat-ground AMP policy](../robots/g1_description/config/rl_policy/policy.yaml). Both include trained models. Keep the G1 export and its external weights (`policy.onnx.data`) together. At 50 Hz it maps a single `obs[1,495]` tensor to `actions[1,29]` with five frames per term and a 0.25 action scale. Verify the tensor names, preprocessing, gains and joint order against the actual export.
 
-[TOC]
+## Configuration
 
-## 1. RL Runtime Components (Current Code)
+Set `rl_controller.ros__parameters.policy_config_path` in `config/ros2_control/rl.yaml`. The plugin resolves `package://` locations. Relative paths in the policy file resolve from its directory. Set one IMU name and make the controller frequency equal to `1/model.dt`.
 
-Main files involved:
+* Schema 1 uses `robot.joint_names` as the policy order. Every array of joint defaults, stiffness, damping, action scales or offsets follows that order. ONNX shape checks cannot verify joint semantics.
+* Each vector input concatenates its terms in YAML order. Terms support scalar or per-coordinate scale, optional clipping before scaling and independent histories. History resets by filling every slot with the first sample. The order is oldest to newest. With `term_major`, all samples of a term are adjacent. With `frame_major`, all terms must have the same history length.
+* Supported terms are `base_ang_vel`, `base_lin_vel`, `projected_gravity`, `root_local_rot_tan_norm`, `velocity_command`, `joint_pos`, `joint_pos_rel`, `joint_vel`, `last_action` and the motion terms below. Velocity bounds and timeout are specified in the velocity term. Joystick scaling lives in `config/joystick_teleop.yaml`. Keyboard speed ranges live in `config/keyboard_teleop.yaml` for the model selected at startup.
+* Position targets equal the optionally clipped action multiplied by scale, plus offset. `last_action` holds the raw successful output.
+* Model ports are float32, batch one. A dynamic batch dimension is accepted. The recurrent state layout is [layers, 1, hidden]. See the small [single-state and gate](../core/legged_rl_controller/test/fixtures/gated.yaml) and [LSTM](../core/legged_rl_controller/test/fixtures/lstm.yaml) fixtures. These graphs test the runtime and cannot control a robot.
 
-- Controller entry: `legged_rl_controller/src/legged_rl_controller.cpp`
-- Env container: `isaaclab/envs/manager_based_rl_env.h`
-- Observation registry: `isaaclab/envs/mdp/observations/observations.h`
-- Observation manager: `isaaclab/manager/observation_manager.h`
-- Action registry: `isaaclab/envs/mdp/actions/joint_actions.h`
-- Robot state adapter: `legged_rl_controller/legged_articulation.hpp`
-- Policy assets: `<robot_description>/config/rl_policy/policy.onnx` + `IO_descriptors.yaml`
+## Input contracts
 
-## 2. Before You Change Anything
+| Topic | Message | Contract |
+| --- | --- | --- |
+| `cmd_vel` | geometry_msgs/Twist | Local receipt time, linear x/y and angular z. Stale commands become zero. |
+| `height_scan` | legged_msgs/HeightScan | Stamped sensor frame, matching resolution and required `center_offset_xy`, ordering `xy`, data at `y * size_x + x` in metres. |
+| `odom` | nav_msgs/Odometry | Parent frame is the world frame. Child frame must match `root_body`. Linear velocity is in that child frame. |
+| `anchor_pose` | geometry_msgs/PoseStamped | Pose of the configured anchor in the world frame. Use the same parent frame as odometry. |
 
-Keep these invariants true:
+Use a shared ROS clock for stamped topics. A grid covers the yaw-aligned sensor plane from negative to positive x/y. Each cell contains sensor z minus ground z along world vertical. The policy subtracts `height_offset` once and optionally clips. The optional gate is 1 on the first inference using a new `measurement_stamp`. Timeout uses that same acquisition time, including when pose timestamps advance.
 
-1. ONNX input names must match observation group names produced by `ObservationManager`.
-2. Observation term names in `IO_descriptors.yaml` must be registered in `observations.h`.
-3. Action term names in `IO_descriptors.yaml` must be registered in `joint_actions.h`.
-4. Action dimension must match robot joint command dimension.
-5. `rl_controller.joint_names` order in `config/ros2_control/*.yaml` must match the policy/export order in `IO_descriptors.yaml` (especially `articulations.robot.joint_names`).
+## Offline tracking
 
-## 3. Common Change Scenarios
+See the complete [tracking configuration](../core/legged_rl_controller/test/fixtures/tracking.yaml) and [motion file](../core/legged_rl_controller/test/fixtures/motion.yaml). Load a short YAML clip with either `dt` or `fps`, an exact joint set, `anchor_body`, `num_frames`, and arrays for positions, velocities, world anchor positions and XYZW quaternions. Rows follow the clip's joint order. The player reorders them at load time.
 
-## 3.1 Only updating policy weights
+For each lookahead, `motion_command` contributes q then dq. The other terms are `motion_anchor_pos_b` and `motion_anchor_ori_b`. When anchor and root coincide, odometry supplies the pose. Otherwise provide the configured body via PoseStamped. The player aligns translation and yaw to the first valid sample, interpolates linearly and with SLERP, advances by model dt on success and holds the last frame.
 
-If observation/action schema is unchanged:
-
-1. Replace `policy.onnx`.
-2. Replace `IO_descriptors.yaml` with the one from the same export.
-3. Do not modify C++ code.
-
-## 3.2 Adding or changing observations
-
-This is the most common code change path.
-
-### Step A: export/update descriptors in Isaac Lab
-
-- Update your Isaac Lab observation config and export again.
-- Use the exported `IO_descriptors.yaml` directly.
-
-### Step B: implement/register observation term in C++
-
-In `observations.h`, add a new term:
-
-- Use `REGISTER_OBSERVATION(<name>)`.
-- `<name>` must exactly match `observations.policy[*].name` in descriptors.
-- Return `std::vector<float>` with deterministic size.
-
-### Step C: ensure robot data exists
-
-If the new observation needs data not currently exposed (e.g., extra kinematics), update:
-
-- `legged_articulation.hpp` (`update()` path)
-- and/or `ArticulationData` in `isaaclab/assets/articulation/articulation.h`
-
-## 3.3 Changing actions
-
-Current action term is `joint_position_action` in `joint_actions.h`.
-
-If action semantics change:
-
-1. Update/export action descriptors from Isaac Lab.
-2. Add or modify action term class in `joint_actions.h`.
-3. Ensure class registration name matches descriptor action `name`.
-4. Confirm processed action dimension equals controlled joint count.
-
-## 4. Important Constraints in Current Implementation
-
-From `observation_manager.h`:
-
-- Each observation term must have `overloads` in YAML.
-- `flatten_history_dim` must be `true`.
-- `history_length <= 0` is treated as `1`.
-- If `observations` has only one group, it is mapped to input key `"obs"`.
-
-From `legged_rl_controller.cpp`:
-
-- `onnx_model_path` and `io_descriptors_path` cannot be empty.
-- `articulations.robot` must exist in descriptors.
-- Joint-name count consistency is validated.
-- Runtime currently validates joint-name **size**, not exact order; therefore order consistency must be guaranteed by configuration.
-- At least one IMU interface is required.
-- Action size mismatch causes runtime error.
-
-## 5. IO Descriptors Policy
-
-`IO_descriptors.yaml` is expected to be generated by Isaac Lab export.
-
-Recommended workflow:
-
-1. Train/update policy in Isaac Lab.
-2. Export `policy.onnx` and `IO_descriptors.yaml` together.
-3. Copy both files into your robot description package.
-4. Update launch arguments only if paths changed.
-
-Avoid manual editing unless debugging internal details.
-
-## 6. Test Checklist After RL Changes
-
-1. Build:
-
-```bash
-colcon build --packages-select legged_rl_controller go2_description
-```
-
-2. Bringup RL stack.
-3. Confirm controller config succeeds (no YAML/schema errors).
-4. Confirm no runtime errors for:
-   - missing observation term registration
-   - ONNX input name not found in observation map
-   - action size mismatch
-5. Verify robot behavior at low command magnitudes first.
-
-## 7. Typical Debug Signals
-
-- `Observation term '<name>' is not registered.`
-  - Add matching `REGISTER_OBSERVATION(<name>)`.
-
-- `Input name <...> not found in observations.`
-  - ONNX input names and observation group names are inconsistent.
-
-- `Action size mismatch: action=..., joints=...`
-  - Action head dimension or joint list does not match runtime robot config.
+Read `ros2 topic echo /rl_controller/diagnostics` while active. Ages of -1 indicate missing or unused data. A latched error requires a deactivate/activate cycle after its cause has cleared.

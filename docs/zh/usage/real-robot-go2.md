@@ -16,19 +16,7 @@
 
 将 PC 通过以太网连接到 Go2。PC 网卡 IP、子网和 Unitree 网络配置需要按 Unitree 官方说明设置。
 
-如果在 Docker 中运行，需要设置 CycloneDDS 使用的网卡：
-
-```bash
-export NET_IF=<your-network-interface>
-source /root/legged_ws/setup.sh
-```
-
-例如：
-
-```bash
-export NET_IF=eth0
-source /root/legged_ws/setup.sh
-```
+请在本机 Unitree ROS 2 的环境配置中指定连接机器人的网卡。
 
 ## 停止 Go2 原生运动服务
 
@@ -67,13 +55,15 @@ ros2 topic echo /joint_states
 
 ## 启动 RL bringup
 
+默认只读，切换控制器不会向底层发送命令。
+
 ```bash
 source path/to/unitree_ros2/setup.sh
 source ~/legged_ws/install/setup.bash
 ros2 launch go2_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
-默认 `enable_lowlevel_write:=true`，会允许底层命令写入机器人。
+默认 `enable_lowlevel_write:=false`，只读检查时不会发布底层命令。
 
 ## 默认手柄绑定
 
@@ -98,6 +88,6 @@ LB + RB -> off
 ## 不建议的操作
 
 - 不确认 joint order 就替换 policy。
-- ONNX 和 `IO_descriptors.yaml` 来自不同导出版本。
+- ONNX 和 `policy.yaml` 来自不同导出版本。
 - 在机器人悬空、被卡住或附近有人时启动 RL。
 - 同时运行 Unitree 原生运动服务和本仓库低层控制。
