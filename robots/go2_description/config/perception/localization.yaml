@@ -1,0 +1,18 @@
+sensors: livox
+fast_lio_config: mid360.yaml
+root_frame: base
+anchor_frame: base
+auto_init_on_startup: true
+feet:
+  - frame: FL_foot
+    contact_points: [[0, 0, 0]]
+    radius: 0.02
+  - frame: FR_foot
+    contact_points: [[0, 0, 0]]
+    radius: 0.02
+  - frame: RL_foot
+    contact_points: [[0, 0, 0]]
+    radius: 0.02
+  - frame: RR_foot
+    contact_points: [[0, 0, 0]]
+    radius: 0.02

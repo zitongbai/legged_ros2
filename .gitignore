@@ -37,6 +37,8 @@ CMakeLists.txt.user
 srv/_*.py
 *.pcd
 *.pyc
+__pycache__/
+.pytest_cache/
 qtcreator-*
 *.user
 
@@ -51,3 +53,8 @@ qtcreator-*
 
 # Catkin custom files
 CATKIN_IGNORE
+
+# Local runtime installs and release archives
+/third_party/*
+!/third_party/README.md
+!/third_party/COLCON_IGNORE

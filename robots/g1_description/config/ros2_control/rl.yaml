@@ -1,0 +1,385 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 1000  # Hz
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    imu_state_broadcaster:
+      type: imu_sensor_broadcaster/IMUSensorBroadcaster
+
+    stand_static_controller:
+      type: legged_ros2_controller/StaticController
+
+    sit_static_controller:
+      type: legged_ros2_controller/StaticController
+
+    rl_controller:
+      type: legged_rl_controller/LeggedRLController
+
+joint_state_broadcaster:
+  ros__parameters:
+    update_rate: 250
+    joints: [
+      'left_hip_pitch_joint',
+      'left_hip_roll_joint',
+      'left_hip_yaw_joint',
+      'left_knee_joint',
+      'left_ankle_pitch_joint',
+      'left_ankle_roll_joint',
+      'right_hip_pitch_joint',
+      'right_hip_roll_joint',
+      'right_hip_yaw_joint',
+      'right_knee_joint',
+      'right_ankle_pitch_joint',
+      'right_ankle_roll_joint',
+      'waist_yaw_joint',
+      'waist_roll_joint',
+      'waist_pitch_joint',
+      'left_shoulder_pitch_joint',
+      'left_shoulder_roll_joint',
+      'left_shoulder_yaw_joint',
+      'left_elbow_joint',
+      'left_wrist_roll_joint',
+      'left_wrist_pitch_joint',
+      'left_wrist_yaw_joint',
+      'right_shoulder_pitch_joint',
+      'right_shoulder_roll_joint',
+      'right_shoulder_yaw_joint',
+      'right_elbow_joint',
+      'right_wrist_roll_joint',
+      'right_wrist_pitch_joint',
+      'right_wrist_yaw_joint'
+    ]
+    interfaces:
+      - position
+      - velocity
+      - effort
+      - position_des
+      - velocity_des
+
+imu_state_broadcaster:
+  ros__parameters:
+    sensor_name: "imu-pelvis"
+    frame_id: "imu_in_pelvis"
+
+
+stand_static_controller:
+  ros__parameters:
+    update_rate: 50
+    traj_time: 5.0  # Time of joint trajectory in seconds
+    joint_names: [
+      'left_hip_pitch_joint',
+      'right_hip_pitch_joint',
+      'waist_yaw_joint',
+      'waist_roll_joint',
+      'waist_pitch_joint',
+      'left_hip_roll_joint',
+      'right_hip_roll_joint',
+      'left_shoulder_pitch_joint',
+      'right_shoulder_pitch_joint',
+      'left_hip_yaw_joint',
+      'right_hip_yaw_joint',
+      'left_shoulder_roll_joint',
+      'right_shoulder_roll_joint',
+      'left_knee_joint',
+      'right_knee_joint',
+      'left_shoulder_yaw_joint',
+      'right_shoulder_yaw_joint',
+      'left_ankle_pitch_joint',
+      'right_ankle_pitch_joint',
+      'left_elbow_joint',
+      'right_elbow_joint',
+      'left_ankle_roll_joint',
+      'right_ankle_roll_joint',
+      'left_wrist_roll_joint',
+      'right_wrist_roll_joint',
+      'left_wrist_pitch_joint',
+      'right_wrist_pitch_joint',
+      'left_wrist_yaw_joint',
+      'right_wrist_yaw_joint'
+    ]
+    joint_cfg:
+      left_hip_pitch_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: -0.10000000149011612
+      right_hip_pitch_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: -0.10000000149011612
+      waist_yaw_joint:
+        kp: 200.0
+        kd: 5.0
+        default_pos: 0.0
+      waist_roll_joint:
+        kp: 200.0
+        kd: 5.0
+        default_pos: 0.0
+      waist_pitch_joint:
+        kp: 200.0
+        kd: 5.0
+        default_pos: 0.0
+      left_hip_roll_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: 0.0
+      right_hip_roll_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: 0.0
+      left_shoulder_pitch_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.30000001192092896
+      right_shoulder_pitch_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.30000001192092896
+      left_hip_yaw_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: 0.0
+      right_hip_yaw_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: 0.0
+      left_shoulder_roll_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.25
+      right_shoulder_roll_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: -0.25
+      left_knee_joint:
+        kp: 150.0
+        kd: 4.0
+        default_pos: 0.30000001192092896
+      right_knee_joint:
+        kp: 150.0
+        kd: 4.0
+        default_pos: 0.30000001192092896
+      left_shoulder_yaw_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      right_shoulder_yaw_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      left_ankle_pitch_joint:
+        kp: 40.0
+        kd: 2.0
+        default_pos: -0.20000000298023224
+      right_ankle_pitch_joint:
+        kp: 40.0
+        kd: 2.0
+        default_pos: -0.20000000298023224
+      left_elbow_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.9700000286102295
+      right_elbow_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.9700000286102295
+      left_ankle_roll_joint:
+        kp: 40.0
+        kd: 2.0
+        default_pos: 0.0
+      right_ankle_roll_joint:
+        kp: 40.0
+        kd: 2.0
+        default_pos: 0.0
+      left_wrist_roll_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.15000000596046448
+      right_wrist_roll_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: -0.15000000596046448
+      left_wrist_pitch_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      right_wrist_pitch_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      left_wrist_yaw_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      right_wrist_yaw_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+
+
+sit_static_controller:
+  ros__parameters:
+    update_rate: 50
+    traj_time: 5.0  # Time of joint trajectory in seconds
+    joint_names: [
+      'left_hip_pitch_joint',
+      'right_hip_pitch_joint',
+      'waist_yaw_joint',
+      'waist_roll_joint',
+      'waist_pitch_joint',
+      'left_hip_roll_joint',
+      'right_hip_roll_joint',
+      'left_shoulder_pitch_joint',
+      'right_shoulder_pitch_joint',
+      'left_hip_yaw_joint',
+      'right_hip_yaw_joint',
+      'left_shoulder_roll_joint',
+      'right_shoulder_roll_joint',
+      'left_knee_joint',
+      'right_knee_joint',
+      'left_shoulder_yaw_joint',
+      'right_shoulder_yaw_joint',
+      'left_ankle_pitch_joint',
+      'right_ankle_pitch_joint',
+      'left_elbow_joint',
+      'right_elbow_joint',
+      'left_ankle_roll_joint',
+      'right_ankle_roll_joint',
+      'left_wrist_roll_joint',
+      'right_wrist_roll_joint',
+      'left_wrist_pitch_joint',
+      'right_wrist_pitch_joint',
+      'left_wrist_yaw_joint',
+      'right_wrist_yaw_joint'
+    ]
+    joint_cfg:
+      left_hip_pitch_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: -0.10000000149011612
+      right_hip_pitch_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: -0.10000000149011612
+      waist_yaw_joint:
+        kp: 200.0
+        kd: 5.0
+        default_pos: 0.0
+      waist_roll_joint:
+        kp: 200.0
+        kd: 5.0
+        default_pos: 0.0
+      waist_pitch_joint:
+        kp: 200.0
+        kd: 5.0
+        default_pos: 0.0
+      left_hip_roll_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: 0.0
+      right_hip_roll_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: 0.0
+      left_shoulder_pitch_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.30000001192092896
+      right_shoulder_pitch_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.30000001192092896
+      left_hip_yaw_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: 0.0
+      right_hip_yaw_joint:
+        kp: 100.0
+        kd: 2.0
+        default_pos: 0.0
+      left_shoulder_roll_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.25
+      right_shoulder_roll_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: -0.25
+      left_knee_joint:
+        kp: 150.0
+        kd: 4.0
+        default_pos: 0.30000001192092896
+      right_knee_joint:
+        kp: 150.0
+        kd: 4.0
+        default_pos: 0.30000001192092896
+      left_shoulder_yaw_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      right_shoulder_yaw_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      left_ankle_pitch_joint:
+        kp: 40.0
+        kd: 2.0
+        default_pos: -0.20000000298023224
+      right_ankle_pitch_joint:
+        kp: 40.0
+        kd: 2.0
+        default_pos: -0.20000000298023224
+      left_elbow_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.9700000286102295
+      right_elbow_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.9700000286102295
+      left_ankle_roll_joint:
+        kp: 40.0
+        kd: 2.0
+        default_pos: 0.0
+      right_ankle_roll_joint:
+        kp: 40.0
+        kd: 2.0
+        default_pos: 0.0
+      left_wrist_roll_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.15000000596046448
+      right_wrist_roll_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: -0.15000000596046448
+      left_wrist_pitch_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      right_wrist_pitch_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      left_wrist_yaw_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+      right_wrist_yaw_joint:
+        kp: 40.0
+        kd: 10.0
+        default_pos: 0.0
+
+
+rl_controller:
+  ros__parameters:
+    update_rate: 50
+    policy_config_path: "package://g1_description/config/rl_policy/policy.yaml"
+    imu_names: ["imu-pelvis"]
+    safe_damping_kd: 1.0
+    cmd_vel_topic: "cmd_vel"
+    height_scan_topic: "height_scan"
+    odom_topic: "odom"
+    anchor_pose_topic: "anchor_pose"
+    diagnostics_topic: "rl_controller/diagnostics"

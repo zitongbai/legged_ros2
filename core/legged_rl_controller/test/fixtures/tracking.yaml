@@ -1,0 +1,18 @@
+schema_version: 1
+model: {path: tracking.onnx, dt: 0.02}
+robot:
+  joint_names: [a, b]
+  root_body: pelvis
+  anchor_body: torso
+  default_joint_pos: [0, 0]
+  stiffness: [2, 3]
+  damping: [1, 1]
+action: {type: joint_position, scale: 1, offset: default_joint_pos}
+trajectory: {source: file, file_path: motion.yaml, lookahead_s: [0, 0.02]}
+inputs:
+  - name: obs
+    kind: vector
+    terms:
+      - {name: motion_command}
+      - {name: motion_anchor_pos_b}
+      - {name: motion_anchor_ori_b}

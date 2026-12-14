@@ -1,0 +1,29 @@
+schema_version: 1
+model:
+  path: gated.onnx
+  dt: 0.02
+  recurrent:
+    type: gru
+    states: [{in: h_in, out: h_out, shape: [1, 1, 2]}]
+robot:
+  root_body: pelvis
+  joint_names: [a, b]
+  stiffness: [2, 3]
+  damping: [1, 1]
+  default_joint_pos: [0, 0]
+action: {type: joint_position, scale: 1, offset: default_joint_pos}
+inputs:
+  - name: obs
+    kind: vector
+    terms: [{name: joint_pos}]
+  - name: terrain
+    kind: height_scan
+    shape: [1, 1, 1, 2]
+    frame_id: torso_link
+    resolution: 0.1
+    center_offset_xy: [0.0, 0.0]
+    height_offset: 0.8282
+    clip: [-1, 1]
+    ordering: xy
+    timeout_s: 0.2
+  - {name: gate, kind: perception_gate, shape: [1, 1], source: terrain}

@@ -1,0 +1,18 @@
+repositories:
+  unitree_ros2:
+    type: git
+    url: https://github.com/unitreerobotics/unitree_ros2.git
+    version: 3ff13ea08ec619496c2651fd21b172f7958dd5a5
+  # Add booster_interface here once its driver and a tested revision are available.
+  Livox-SDK2:
+    type: git
+    url: https://github.com/Livox-SDK/Livox-SDK2.git
+    version: 6a940156dd7151c3ab6a52442d86bc83613bd11b
+  livox_ros_driver2:
+    type: git
+    url: https://github.com/Livox-SDK/livox_ros_driver2.git
+    version: 6b9356cadf77084619ba406e6a0eb41163b08039
+  FAST_LIO:
+    type: git
+    url: https://github.com/Ericsii/FAST_LIO.git
+    version: 2fffc570a25d0df172720bac034fbdb6a13d2162

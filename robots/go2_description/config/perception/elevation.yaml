@@ -1,0 +1,14 @@
+legged_elevation:
+  ros__parameters:
+    frame_id: base
+    alignment: yaw
+    size_xy: [1.6, 1.0]
+    center_offset_xy: [0.0, 0.0]
+    resolution: 0.1
+    max_invalid_ratio: 0.30
+    map_resolution: 0.05
+    map_length: 8.0
+    enable_visibility_cleanup: true
+    body_frame: base
+    # Approximate body and legs in the base frame.
+    body_boxes: [-0.38, -0.22, -0.35, 0.38, 0.22, 0.12]

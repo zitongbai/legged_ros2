@@ -1,0 +1,4 @@
+<library path="g1_system_interface">
+  <class name="legged_unitree_hardware/G1SystemInterface" type="legged::G1SystemInterface"
+         base_class_type="hardware_interface::SystemInterface"/>
+</library>

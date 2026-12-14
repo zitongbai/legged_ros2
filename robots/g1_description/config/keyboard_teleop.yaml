@@ -1,0 +1,20 @@
+legged_keyboard_teleop:
+  ros__parameters:
+    publish_rate: 20.0
+    key_timeout_s: 0.3
+    speed:
+      default_gear: 5
+      max_gear: 10
+    cmd_vel:
+      # Magnitudes at the default gear, in m/s, m/s and rad/s.
+      default: [0.5, 0.3, 0.5]
+      # Signed endpoints at max_gear. Independent of the policy and joystick.
+      range:
+        lin_vel_x: [-1.25, 1.65]
+        lin_vel_y: [-0.65, 0.65]
+        ang_vel_z: [-1.55, 1.55]
+    controller_bindings:
+      stand_static_controller: "1"
+      sit_static_controller: "2"
+      rl_controller: "3"
+      "off": "0"

@@ -1,0 +1,29 @@
+schema_version: 1
+model: {path: policy.onnx, dt: 0.02}
+robot:
+  joint_names: [FL_hip_joint, FR_hip_joint, RL_hip_joint, RR_hip_joint, FL_thigh_joint, FR_thigh_joint,
+    RL_thigh_joint, RR_thigh_joint, FL_calf_joint, FR_calf_joint, RL_calf_joint, RR_calf_joint]
+  default_joint_pos: [0.10000000149011612, -0.10000000149011612, 0.10000000149011612, -0.10000000149011612,
+    0.800000011920929, 0.800000011920929, 1.0, 1.0, -1.5, -1.5, -1.5, -1.5]
+  stiffness: [25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0, 25.0]
+  damping: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
+  root_body: base
+action: {type: joint_position, output_name: actions, scale: 0.25, offset: default_joint_pos}
+inputs:
+- name: obs
+  kind: vector
+  history_layout: term_major
+  terms:
+  - {name: base_ang_vel, history: 5}
+  - {name: projected_gravity, history: 5}
+  - name: velocity_command
+    history: 5
+    params:
+      timeout_s: 0.5
+      range:
+        lin_vel_x: [-1, 1]
+        lin_vel_y: [-1, 1]
+        ang_vel_z: [-3.14, 3.14]
+  - {name: joint_pos_rel, history: 5}
+  - {name: joint_vel, history: 5}
+  - {name: last_action, history: 5}

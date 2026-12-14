@@ -1,0 +1,20 @@
+schema_version: 1
+model:
+  path: lstm.onnx
+  dt: 0.02
+  recurrent:
+    type: lstm
+    states:
+      - {in: h_in, out: h_out, shape: [1, 1, 2]}
+      - {in: c_in, out: c_out, shape: [1, 1, 2]}
+robot:
+  root_body: pelvis
+  joint_names: [a, b]
+  stiffness: [2, 3]
+  damping: [1, 1]
+  default_joint_pos: [0, 0]
+action: {type: joint_position, scale: 1, offset: default_joint_pos}
+inputs:
+  - name: obs
+    kind: vector
+    terms: [{name: joint_pos}]

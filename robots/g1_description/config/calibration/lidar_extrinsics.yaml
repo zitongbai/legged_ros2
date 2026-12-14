@@ -1,0 +1,17 @@
+# Nominal inverted MID-360 mount, verify on the actual unit.
+mount_frame: torso_link
+reference_imu_frame: imu_in_torso
+mount_to_reference_imu:
+  xyz: [-0.03959, -0.00224, 0.14792]
+  rpy: [0.0, 0.0, 0.0]
+robot_acc_unit: m_s2
+lidar_acc_unit: g
+timestamp_source: reception_time
+lidar_imu_frame: lidar_imu
+lidar_cloud_frame: lidar_cloud
+mount_to_lidar_imu:
+  xyz: [0.0112, 0.0233, 0.3721]
+  rpy: [3.141592653589793, 0.0401, 0.0]
+lidar_imu_to_cloud:
+  xyz: [-0.011, -0.02329, 0.04412]
+  rpy: [0.0, 0.0, 0.0]

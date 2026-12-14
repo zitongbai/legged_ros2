@@ -1,0 +1,11 @@
+std_msgs/Header header
+float32 inference_time_ms
+float32 step_time_ms
+float32 update_period_ms
+bool safety_triggered
+string safety_reason
+float32 cmd_vel_age_s
+float32 height_scan_age_s
+float32 odom_age_s
+float32 anchor_pose_age_s
+bool perception_gate

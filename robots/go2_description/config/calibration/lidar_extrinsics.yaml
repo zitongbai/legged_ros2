@@ -1,0 +1,17 @@
+# Initial MID-360 estimate from the previous body-to-base transform.
+mount_frame: base
+reference_imu_frame: imu_link
+mount_to_reference_imu:
+  xyz: [-0.02557, 0.0, 0.04232]
+  rpy: [0.0, 0.0, 0.0]
+robot_acc_unit: m_s2
+lidar_acc_unit: g
+timestamp_source: header
+lidar_imu_frame: lidar_imu
+lidar_cloud_frame: lidar_cloud
+mount_to_lidar_imu:
+  xyz: [0.1839517, -0.00019777, 0.07978272]
+  rpy: [-0.03594179, 0.22515545, -0.00741257]
+lidar_imu_to_cloud:
+  xyz: [-0.011, -0.02329, 0.04412]
+  rpy: [0.0, 0.0, 0.0]

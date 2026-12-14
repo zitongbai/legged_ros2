@@ -1,0 +1,10 @@
+robot_imu:
+  topic: /imu_state_broadcaster/imu
+  frame_id: imu_link
+lidar:
+  cloud_topic: /livox/lidar
+  imu_topic: /livox/imu
+  cloud_format: livox_custom
+  point_time_unit: ns
+  scan_lines: 4
+  scan_rate: 10

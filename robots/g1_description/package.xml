@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>g1_description</name>
+  <version>0.0.0</version>
+  <description>g1 model, launch and control configuration</description>
+  <maintainer email="zitongbai@outlook.com">xiaobaige</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>legged_description</exec_depend>
+  <exec_depend>legged_unitree_hardware</exec_depend>
+  <exec_depend>legged_ros2_control</exec_depend>
+  <exec_depend>legged_ros2_controller</exec_depend>
+  <exec_depend>legged_rl_controller</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>imu_sensor_broadcaster</exec_depend>
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+  <member_of_group>legged_keyboard_profiles</member_of_group>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

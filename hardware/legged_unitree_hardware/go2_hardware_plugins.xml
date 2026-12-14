@@ -1,0 +1,4 @@
+<library path="go2_system_interface">
+  <class name="legged_unitree_hardware/Go2SystemInterface" type="legged::Go2SystemInterface"
+         base_class_type="hardware_interface::SystemInterface"/>
+</library>

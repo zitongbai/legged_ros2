@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="lidar_cfg" value="${xacro.load_yaml('$(arg lidar_extrinsics_file)')}"/>
+  <xacro:macro name="lidar_fixed" params="parent child joint transform">
+    <link name="${child}"/>
+    <joint name="${joint}" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${' '.join(map(str, transform.xyz))}" rpy="${' '.join(map(str, transform.rpy))}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:lidar_fixed parent="${lidar_cfg.mount_frame}" child="${lidar_cfg.lidar_imu_frame}"
+                     joint="lidar_imu_joint" transform="${lidar_cfg.mount_to_lidar_imu}"/>
+  <xacro:lidar_fixed parent="${lidar_cfg.lidar_imu_frame}" child="${lidar_cfg.lidar_cloud_frame}"
+                     joint="lidar_cloud_joint" transform="${lidar_cfg.lidar_imu_to_cloud}"/>
+</robot>

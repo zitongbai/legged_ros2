@@ -1,0 +1,8 @@
+dt: 0.04
+joint_names: [b, a]
+anchor_body: torso
+num_frames: 2
+joint_pos: [[2, 1], [6, 3]]
+joint_vel: [[20, 10], [60, 30]]
+anchor_pos_w: [[2, 1, 0], [4, 1, 2]]
+anchor_quat_xyzw: [[0, 0, 0, 1], [0, 0, 0.70710678, 0.70710678]]
