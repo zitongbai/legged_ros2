@@ -19,9 +19,9 @@ STATUS = {0: 'enabled', 1: 'disabled'}
 class RobotState(Node):
     def __init__(self):
         super().__init__('unitree_lidar', start_parameter_services=False)
-        self.pub = self.create_publisher(Request, '/api/robot_state/request', 10)
         self.sub = self.create_subscription(
             Response, '/api/robot_state/response', self.receive, 10)
+        self.pub = self.create_publisher(Request, '/api/robot_state/request', 10)
         self.pending = None
         self.reply = None
 
@@ -36,24 +36,27 @@ class RobotState(Node):
             if time.monotonic() >= deadline:
                 raise RuntimeError('No robot_state service. Check DDS interface and domain.')
             rclpy.spin_once(self, timeout_sec=0.05)
-        if self.count_publishers(self.sub.topic_name) != 1:
-            raise RuntimeError('Expected exactly one robot_state responder on this DDS domain')
-
-        req = Request()
-        req.header.identity.api_id = api_id
-        req.header.identity.id = time.monotonic_ns()
-        if parameter is not None:
-            req.parameter = json.dumps(parameter)
-        self.pending, self.reply = req.header.identity, None
-        self.pub.publish(req)
-        deadline = time.monotonic() + 5
-        while self.reply is None:
-            if time.monotonic() >= deadline:
-                raise RuntimeError(f'API {api_id} timed out. Check status before retrying.')
-            rclpy.spin_once(self, timeout_sec=0.05)
-        if self.reply.header.status.code:
-            raise RuntimeError(f'API {api_id} returned {self.reply.header.status.code}')
-        return json.loads(self.reply.data)
+        # DDS discovery can precede delivery on the response topic. Retry reads only.
+        waits = (0.5, 1.0, 3.5) if api_id == SERVICE_LIST else (5.0,)
+        for wait in waits:
+            if self.count_publishers(self.sub.topic_name) != 1:
+                raise RuntimeError('Expected exactly one robot_state responder on this DDS domain')
+            req = Request()
+            req.header.identity.api_id = api_id
+            req.header.identity.id = time.monotonic_ns()
+            if parameter is not None:
+                req.parameter = json.dumps(parameter)
+            self.pending, self.reply = req.header.identity, None
+            self.pub.publish(req)
+            deadline = time.monotonic() + wait
+            while self.reply is None and time.monotonic() < deadline:
+                rclpy.spin_once(self, timeout_sec=0.05)
+            if self.reply is None:
+                continue
+            if self.reply.header.status.code:
+                raise RuntimeError(f'API {api_id} returned {self.reply.header.status.code}')
+            return json.loads(self.reply.data)
+        raise RuntimeError(f'API {api_id} timed out. Check status before retrying.')
 
 
 def status(call):
