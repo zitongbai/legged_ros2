@@ -18,6 +18,8 @@ ACC_UNITS = {'m_s2': 1., 'g': 9.80665}
 SIGMA_ACC = .30
 SIGMA_GYRO = .05
 MAX_DELAY = .5
+MIN_TRANSLATION_EIG = 10.
+MAX_TRANSLATION_STD_MM = 25.
 IDENTITY = dict(xyz=[0., 0., 0.], rpy=[0., 0., 0.])
 
 
@@ -107,6 +109,14 @@ def prepare(streams):
     return grid, filtered, step, stats
 
 
+def fit_window(grid):
+    """Keep all candidate time shifts inside the filtered overlap."""
+    use = (grid >= MAX_DELAY) & (grid <= grid[-1] - MAX_DELAY)
+    if np.count_nonzero(use) < 20:
+        raise ValueError('Insufficient overlapping samples in the same clock')
+    return use
+
+
 def lever_jacobian(omega, step):
     """J = skew(alpha) + omega omega^T - ||omega||² I, expressed in the reference IMU."""
     alpha = np.gradient(omega, step, axis=0)
@@ -123,7 +133,7 @@ def check_observability(jacobian, strict=False):
     variance = (axes[:, valid]**2 / eig[valid]).sum(axis=1)
     std = 1000 * SIGMA_ACC * np.sqrt(variance)
     std[(axes[:, ~valid]**2).sum(axis=1) > 1e-12] = np.inf
-    observable = bool(eig[0] >= 10. and std.max() <= 25.)
+    observable = bool(eig[0] >= MIN_TRANSLATION_EIG and std.max() <= MAX_TRANSLATION_STD_MM)
     if strict and not observable:
         raise ValueError('平移激励不足（需多轴变速旋转）或改用 cad_prior 模式')
     return dict(translation_min_eig=max(0., float(eig[0])),
@@ -216,11 +226,8 @@ def solve(data, cad, mode='cad_prior', cad_prior_sigma=.02):
     nominal, p_ms = transform(cad.get('mount_to_lidar_imu'), 'mount_to_lidar_imu')
     streams = [read_stream(data, cad, name, rotation_only) for name in ('robot', 'lidar')]
     grid, (robot, lidar), step, stats = prepare(streams)
-    # Keep all candidate time shifts inside the filtered overlap.
-    use = (grid >= MAX_DELAY) & (grid <= grid[-1] - MAX_DELAY)
+    use = fit_window(grid)
     t = grid[use]
-    if len(t) < 20:
-        raise ValueError('Insufficient overlapping samples in the same clock')
     target = robot[use]
     lidar_gyro = interp1d(grid, lidar[:, :3], axis=0)
     source = data.get('timestamp_source', cad.get('timestamp_source', 'header'))

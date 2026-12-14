@@ -307,11 +307,10 @@ def test_legacy_and_odometry_modes(tmp_path):
                 solve(recording, cad, mode)
 
 
-def test_web_modes_and_confirmation(tmp_path, monkeypatch):
+def test_web_modes_and_confirmation(tmp_path):
     from http.server import HTTPServer
     import json
     from threading import Thread
-    from types import SimpleNamespace
     from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 
@@ -323,10 +322,8 @@ def test_web_modes_and_confirmation(tmp_path, monkeypatch):
     np.savez(path, **data)
     recorder = make_recorder(tmp_path, cad, '--input', str(path))
     recorder.open()
-    monkeypatch.setattr(web_tool, 'recorder', recorder, raising=False)
-    monkeypatch.setattr(web_tool, 'args', SimpleNamespace(input=path, output=output), raising=False)
     with HTTPServer(('127.0.0.1', 0), web_tool.Handler) as server:
-        server.result = None
+        server.session = web_tool.Session(recorder, output)
         thread = Thread(target=server.serve_forever, args=(.01,))
         thread.start()
 
@@ -342,12 +339,22 @@ def test_web_modes_and_confirmation(tmp_path, monkeypatch):
             assert status['observability']['translation_observable']
             assert status['replay'] and status['record'] == str(path)
             assert status['path'] == str(output)
+            for action in ('start', 'stop'):
+                with pytest.raises(HTTPError):
+                    request(action, {})
+            tokens = []
             for mode in ('rotation_only', 'cad_prior', 'full'):
                 response = request('solve', dict(mode=mode))
+                tokens.append(response['token'])
                 assert response['report']['mode'] == mode
                 assert len(response['curves'][0]) == (7 if mode == 'rotation_only' else 13)
                 assert not output.exists()
-            assert request('save', {})['saved']
+            with pytest.raises(HTTPError):
+                request('save', {'token': tokens[0]})
+            assert request('save', {'token': tokens[-1]})['saved']
+            assert request('status')['saved']
+            assert request('result')['report']['mode'] == 'full'
+            assert request('save', {'token': tokens[-1]})['overwrite']
             saved = yaml.safe_load(output.read_text())
             pose = saved['mount_to_lidar_imu']
             assert np.linalg.norm(pose['xyz'] - xyz) < .001
@@ -359,6 +366,89 @@ def test_web_modes_and_confirmation(tmp_path, monkeypatch):
         finally:
             server.shutdown()
             thread.join()
+
+
+def test_manual_recording_boundaries(tmp_path, monkeypatch):
+    import recorder
+    from sensor_msgs.msg import Imu
+    from web_tool import Session
+
+    monkeypatch.setattr(recorder, 'CALIBRATION_ROOT', tmp_path)
+    _, cad, *_ = dual_imu()
+    rec = make_recorder(tmp_path, cad)
+    session = Session(rec)
+
+    def send(i):
+        for index, name in enumerate(['reference', 'lidar']):
+            msg = Imu()
+            msg.header.frame_id = name
+            msg.header.stamp.sec = 1
+            msg.header.stamp.nanosec = 5000000 * i
+            msg.linear_acceleration.z = 1. if index else 9.80665
+            session.receive(index, msg)
+
+    with pytest.raises(ValueError):
+        session.start()
+    send(0)
+    assert session.status()['online'] == [True, True]
+    assert session.status()['count'] == [0, 0]
+    assert session.status()['record'] is None
+    session.start()
+    with pytest.raises(ValueError):
+        session.start()
+    for i in range(1, 41):
+        send(i)
+    with monkeypatch.context() as patch:
+        patch.setattr(rec, 'data', lambda: pytest.fail('status must not rebuild IMU arrays'))
+        assert session.status()['count'] == [40, 40]
+        assert [len(x) for x in session.streams] == [40, 40]
+    with pytest.raises(ValueError):
+        session.fit('full')
+    session.stop()
+    send(41)
+    status = session.status()
+    assert status['phase'] == 'finished' and status['started'] and status['ended']
+    assert status['count'] == [40, 40]
+    with pytest.raises(ValueError):
+        session.fit('full')
+    with np.load(status['record']) as raw:
+        for key in ('robot_imu', 'lidar_imu'):
+            np.testing.assert_allclose(raw[key][:, 0], 1 + .005 * np.arange(1, 41))
+    assert not Path(status['path']).exists()
+    session.start()
+    assert session.status()['count'] == [0, 0]
+    assert session.status()['energy'] == [0., 0., 0.]
+    assert rec.record_path != Path(status['record'])
+    assert Path(status['record']).exists()
+
+
+def test_preview_distinguishes_single_axis_and_independent_rotations():
+    from recorder import motion_preview
+    from web_tool import ENERGY_GUIDE
+
+    t = np.arange(0., 12., .005)
+    w = np.sin(3*t)
+    one = np.column_stack([t, w, w, w])
+    two = np.column_stack([t, w, np.cos(5*t), np.zeros(len(t))])
+    tilted = motion_preview([one, one], {}, False)
+    assert min(tilted['energy']) > ENERGY_GUIDE > tilted['second_energy']
+    assert motion_preview([two, one], {}, False)['second_energy'] < ENERGY_GUIDE
+    info = motion_preview([two, two], {}, False)
+    assert info['second_energy'] > ENERGY_GUIDE and info['energy'][2] == 0
+
+
+def test_preview_matches_full_fit_and_rejects_disjoint_clocks():
+    from recorder import motion_preview
+
+    data, cad, *_ = dual_imu()
+    streams = [data['robot_imu'], data['lidar_imu']]
+    preview = motion_preview(streams, cad, True)
+    _, report, _ = solve(data, cad, 'full')
+    np.testing.assert_allclose(preview['observability']['translation_std_mm'],
+                               report['translation_std_mm'])
+    streams[1][:, 0] += 20
+    with pytest.raises(ValueError, match='overlapping'):
+        motion_preview(streams, cad, True)
 
 
 def test_gyro_only_archive_without_metadata(tmp_path):

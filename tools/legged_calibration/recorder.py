@@ -7,7 +7,8 @@ import time
 
 import numpy as np
 from scipy.spatial.transform import Rotation
-from solver import ACC_UNITS, check_observability, lever_jacobian, prepare, validate_cad
+from solver import (ACC_UNITS, check_observability, fit_window, lever_jacobian, prepare,
+                    read_stream, validate_cad)
 import yaml
 
 
@@ -65,15 +66,11 @@ class Recorder:
         self.args = args
         self.cad = yaml.safe_load(args.cad.read_text())
         validate_cad(self.cad)
-        self.run_dir = run_directory(args.cad)
-        self.record_path = args.record or self.run_dir / 'recording.npz'
         self.reference = self.cad.get('reference_imu_frame')
         self.topics = imu_topics(args, self.reference)
         self.types = ['sensor_msgs/msg/Imu',
                       'nav_msgs/msg/Odometry' if args.odom else 'sensor_msgs/msg/Imu']
-        self.rows = [[], []]
-        self.frames = ['', '']
-        self.previous = None
+        self.reset()
         self.metadata = dict(mount_frame=self.cad['mount_frame'],
                              timestamp_source=self.cad.get('timestamp_source', 'header'),
                              estimate_time_offset=True,
@@ -81,6 +78,13 @@ class Recorder:
 
         for key in ('robot_acc_unit', 'lidar_acc_unit'):
             self.metadata[key] = getattr(args, key) or self.cad.get(key, 'm_s2')
+
+    def reset(self):
+        self.run_dir = run_directory(self.args.cad)
+        self.record_path = self.args.record or self.run_dir / 'recording.npz'
+        self.rows = [[], []]
+        self.frames = ['', '']
+        self.previous = None
 
     def append(self, index, msg):
         odom = index == 1 and self.args.odom
@@ -120,7 +124,7 @@ class Recorder:
             data[name + '_imu'] = samples if samples.shape[1] == 7 else np.empty((0, 7))
         return data
 
-    def open(self):
+    def open(self, on_message=None):
         if self.args.input and self.args.input.suffix == '.npz':
             with np.load(self.args.input, allow_pickle=False) as data:
                 validate_cad(self.cad, data)
@@ -156,22 +160,24 @@ class Recorder:
             return
 
         import rclpy
-        from rclpy.qos import qos_profile_sensor_data
+        from rclpy.qos import QoSProfile, ReliabilityPolicy
         rclpy.init(args=[])
         self.node = rclpy.create_node('calibration_recorder')
+        # A five-message sensor queue only covers ~5 ms at the torso IMU rate.
+        qos = QoSProfile(depth=256, reliability=ReliabilityPolicy.BEST_EFFORT)
+        receive = on_message or self.append
         for i, topic in enumerate(self.topics):
-            self.node.create_subscription(types[i], topic, lambda msg, k=i: self.append(k, msg),
-                                          qos_profile_sensor_data)
+            self.node.create_subscription(types[i], topic, lambda msg, k=i: receive(k, msg), qos)
 
     def spin(self):
         import rclpy
         rclpy.spin_once(self.node, timeout_sec=.02)
 
-    def save(self):
+    def save(self, data=None):
         if self.record_path.suffix != '.npz':
             raise ValueError('Use .npz for raw data')
         self.record_path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(self.record_path, **self.data())
+        np.savez_compressed(self.record_path, **(self.data() if data is None else data))
         print(f'Recording saved to {self.record_path.resolve()}', flush=True)
 
 
@@ -181,15 +187,29 @@ def energy(samples):
     return np.trapz(samples[:, 1:4] ** 2, samples[:, 0], axis=0).tolist()
 
 
-def lever_arm_observability(imu_samples):
-    """Preview from robot gyro alone. Final gating uses both streams' overlap."""
-    if len(imu_samples) < 20:
-        return None
-    try:
-        _, filtered, step, _ = prepare([imu_samples[:, :4]])
-    except ValueError:
-        return None
-    return check_observability(lever_jacobian(filtered[0], step))
+def motion_preview(streams, metadata, dual):
+    """Use the solver's overlap and filtering, without running a fit during capture."""
+    grid, filtered, step, _ = prepare([samples[:, :4] for samples in streams])
+    use = fit_window(grid)
+    # A single tilted axis can light up all three components. Check for a second
+    # independent direction on BOTH sensors, removing constant rate and gyro bias.
+    matrices = []
+    for omega in filtered:
+        rates = omega[use]
+        centered = rates - rates.mean(axis=0)
+        matrices.append((centered.T @ centered) * step)
+    info = dict(energy=np.diag(matrices[0]).tolist(),
+                second_energy=float(min(np.linalg.eigvalsh(m)[1] for m in matrices)),
+                observability=None, acceleration_error=None)
+    if dual:
+        for name, samples in zip(('robot', 'lidar'), streams):
+            try:
+                read_stream({name + '_imu': samples}, metadata, name, False)
+            except ValueError as exc:
+                info['acceleration_error'] = str(exc)
+                return info
+        info['observability'] = check_observability(lever_jacobian(filtered[0], step)[use])
+    return info
 
 
 if __name__ == '__main__':
