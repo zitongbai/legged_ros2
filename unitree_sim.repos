@@ -1,0 +1,9 @@
+repositories:
+  unitree_sdk2:
+    type: git
+    url: https://github.com/unitreerobotics/unitree_sdk2.git
+    version: 383865da1f7a174b0462c7cf19503ca6b76e40ab
+  unitree_mujoco:
+    type: git
+    url: https://github.com/unitreerobotics/unitree_mujoco.git
+    version: 1a37b051a10be723405b7ed6dc839361af036d88

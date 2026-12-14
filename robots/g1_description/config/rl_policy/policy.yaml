@@ -1,0 +1,37 @@
+# g1_amp_flat, 2026-12-11_15-28-46. Keep policy.onnx.data next to policy.onnx.
+schema_version: 1
+model: {path: policy.onnx, dt: 0.02}
+robot:
+  joint_names: [left_hip_pitch_joint, left_hip_roll_joint, left_hip_yaw_joint, left_knee_joint, left_ankle_pitch_joint,
+    left_ankle_roll_joint, right_hip_pitch_joint, right_hip_roll_joint, right_hip_yaw_joint, right_knee_joint,
+    right_ankle_pitch_joint, right_ankle_roll_joint, waist_yaw_joint, waist_roll_joint, waist_pitch_joint,
+    left_shoulder_pitch_joint, left_shoulder_roll_joint, left_shoulder_yaw_joint, left_elbow_joint,
+    left_wrist_roll_joint, left_wrist_pitch_joint, left_wrist_yaw_joint, right_shoulder_pitch_joint,
+    right_shoulder_roll_joint, right_shoulder_yaw_joint, right_elbow_joint, right_wrist_roll_joint,
+    right_wrist_pitch_joint, right_wrist_yaw_joint]
+  default_joint_pos: [-0.1, 0.0, 0.0, 0.3, -0.2, 0.0, -0.1, 0.0, 0.0, 0.3, -0.2, 0.0, 0.0, 0.0, 0.0,
+    0.3, 0.25, 0.0, 0.97, 0.15, 0.0, 0.0, 0.3, -0.25, 0.0, 0.97, -0.15, 0.0, 0.0]
+  stiffness: [100, 100, 100, 150, 40, 40, 100, 100, 100, 150, 40, 40, 200, 40, 40, 40, 40, 40, 40, 40,
+    40, 40, 40, 40, 40, 40, 40, 40, 40]
+  damping: [2, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2, 5, 5, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  root_body: pelvis
+  anchor_body: torso_link
+action: {type: joint_position, output_name: actions, scale: 0.25, offset: default_joint_pos}
+inputs:
+- name: obs
+  kind: vector
+  history_layout: term_major
+  terms:
+  - {name: base_ang_vel, history: 5}
+  - {name: root_local_rot_tan_norm, history: 5}
+  - name: velocity_command
+    history: 5
+    params:
+      timeout_s: 0.5
+      range:
+        lin_vel_x: [-1.25, 1.65]
+        lin_vel_y: [-0.65, 0.65]
+        ang_vel_z: [-1.55, 1.55]
+  - {name: joint_pos, history: 5}
+  - {name: joint_vel, history: 5}
+  - {name: last_action, history: 5}
