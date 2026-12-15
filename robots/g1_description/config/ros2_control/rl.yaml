@@ -1,15 +1,23 @@
 controller_manager:
   ros__parameters:
-    rl_controller:
+    amp_controller:
+      type: legged_rl_controller/LeggedRLController
+    evolution_controller:
       type: legged_rl_controller/LeggedRLController
 
-rl_controller:
+amp_controller:
   ros__parameters:
     update_rate: 50
     policy_config_path: "package://g1_description/config/rl_policy/amp_policy/policy.yaml"
     imu_names: ["imu-pelvis"]
     safe_damping_kd: 1.0
     cmd_vel_topic: "cmd_vel"
+
+evolution_controller:
+  ros__parameters:
+    update_rate: 50
+    policy_config_path: "package://g1_description/config/rl_policy/evolution_policy/policy.yaml"
+    imu_names: ["imu-pelvis"]
+    safe_damping_kd: 1.0
     height_scan_topic: "height_scan"
-    odom_topic: "odom"
     anchor_pose_topic: "anchor_pose_propagated"

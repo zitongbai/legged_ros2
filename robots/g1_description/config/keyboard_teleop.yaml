@@ -14,8 +14,10 @@
         lin_vel_x: [-1.25, 1.65]
         lin_vel_y: [-0.65, 0.65]
         ang_vel_z: [-1.55, 1.55]
-    velocity_controllers: [rl_controller]
+    velocity_controllers: [amp_controller, evolution_controller]
+    perception_controllers: [evolution_controller]
     controller_bindings:
       stand_static_controller: "1"
-      rl_controller: "3"
+      amp_controller: "3"
+      evolution_controller: "4"
       "off": "0"

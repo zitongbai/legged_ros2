@@ -68,7 +68,7 @@ def test_fk_and_limits(package, probe):
     urdf = folder / 'urdf' / defaults(package)['description_file']
     root = ET.fromstring(xacro.process_file(str(urdf)).toxml())
     params = yaml.safe_load((folder / 'config/ros2_control/rl.yaml').read_text())
-    uri = params['rl_controller']['ros__parameters']['policy_config_path']
+    uri = params[defaults(package)['default_rl_controller']]['ros__parameters']['policy_config_path']
     policy = yaml.safe_load((folder / uri.removeprefix(f'package://{package}/')).read_text())[
         'robot'
     ]
@@ -215,3 +215,16 @@ def test_common_control_stack(plan, package, source):
     for nodes in [hw, sim]:
         assert dict(nodes)['ros2_control_node'][0]['goal_source'] == source
         assert ('velocity_to_goal_node' in dict(nodes)) == (source == 'cmd_vel')
+
+
+def test_g1_policy_profiles(plan):
+    root = share('g1_description') / 'config'
+    registry = yaml.safe_load((root / 'ros2_control/rl.yaml').read_text())
+    for policy in ('amp', 'evolution'):
+        params = registry[f'{policy}_controller']['ros__parameters']
+        folder = root / 'rl_policy' / f'{policy}_policy'
+        assert params['policy_config_path'] == (
+            f'package://g1_description/config/rl_policy/{policy}_policy/policy.yaml')
+        spec = yaml.safe_load((folder / 'policy.yaml').read_text())
+        assert (folder / spec['model']['path']).is_file()
+        assert params['update_rate'] * spec['model']['dt'] == pytest.approx(1)

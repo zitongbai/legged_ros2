@@ -85,7 +85,8 @@ def convert(robot, source):
     if hashlib.sha256(xml).hexdigest() != checksum:
         raise ValueError('Unexpected upstream MJCF checksum')
     m = ET.fromstring(xml)
-    filename = yaml.safe_load((package / 'config/launch.yaml').read_text())['description_file']
+    launch = yaml.safe_load((package / 'config/launch.yaml').read_text())
+    filename = launch['description_file']
     u = ET.fromstring(xacro.process_file(str(package / 'urdf' / filename)).toxml())
     g1 = robot == 'g1'
     root = 'pelvis' if g1 else 'base'
@@ -203,7 +204,7 @@ def convert(robot, source):
     for name, items in parts.items():
         bodies[name].find('inertial').attrib = fuse(items)
     params = yaml.safe_load((package / 'config/ros2_control/rl.yaml').read_text())
-    uri = params['rl_controller']['ros__parameters']['policy_config_path']
+    uri = params[launch['default_rl_controller']]['ros__parameters']['policy_config_path']
     policy = yaml.safe_load(
         (package / uri.removeprefix(f'package://{robot}_description/')).read_text()
     )['robot']

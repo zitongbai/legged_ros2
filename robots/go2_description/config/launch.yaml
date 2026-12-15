@@ -2,3 +2,4 @@ sensors: livox
 description_file: robot.xacro
 rviz_config: go2.rviz
 joy_bridge: go2_joy_bridge_node
+default_rl_controller: rl_controller

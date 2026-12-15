@@ -31,9 +31,10 @@ def teleop(request):
     try:
         assert node.publisher.topic_name == namespace + '/cmd_vel'
         node.publisher.publish = Mock()
-        node.controllers.states = {RL: 'active'}
+        controller = 'amp_controller' if robot == 'g1' else RL
+        node.controllers.states = {controller: 'active'}
         node.joints(JointState(name=['FL_hip_joint', 'RR_calf_joint']))
-        node.diagnostics(RL, RLDiagnostics())
+        node.diagnostics(controller, RLDiagnostics())
         node.controllers.updated = monotonic()
         yield node
     finally:
@@ -197,7 +198,8 @@ def test_sit_shortcut_and_dashboard(teleop, has_sit):
         draw(screen, teleop, now)
     shortcuts = next(call.args[2] for call in screen.addnstr.call_args_list if call.args[0] == 6)
     assert ('2 Sit' in shortcuts) == has_sit
-    assert '1 Stand' in shortcuts and '3 RL' in shortcuts and '0 Deactivate' in shortcuts
+    assert '1 Stand' in shortcuts and '0 Deactivate' in shortcuts
+    assert ('3 RL' if has_sit else '3 AMP') in shortcuts
     teleop.controllers.request = Mock()
     teleop.handle_key('2', now)
     if has_sit:
@@ -219,3 +221,31 @@ def test_separate_diagnostics(teleop):
     assert not teleop.blocked(monotonic())
     teleop.controllers.states['amp_controller'] = 'active'
     assert teleop.blocked(monotonic())
+
+
+@pytest.mark.parametrize('teleop', ['g1'], indirect=True)
+@pytest.mark.parametrize('outcome', ['ready', 'invalid', 'unavailable', 'late', 'stop', 'off'])
+def test_perception_before_switch(teleop, outcome):
+    target = 'evolution_controller'
+    assert set(teleop.checks) == {target}
+    client = teleop.checks[target] = Mock()
+    client.service_is_ready.return_value = outcome != 'unavailable'
+    future = client.call_async.return_value
+    future.exception.return_value = None
+    future.result.return_value.success = outcome != 'invalid'
+    future.result.return_value.message = 'invalid_scan'
+    teleop.controllers.request = Mock()
+    now = monotonic()
+    teleop.handle_key('4', now)
+    teleop.controllers.request.assert_not_called()
+    if outcome in ('stop', 'off'):
+        teleop.handle_key(' ' if outcome == 'stop' else '0', now)
+    end = now + (0.2 if outcome == 'late' else 0.02)
+    teleop.tick(end)
+    if outcome == 'ready':
+        teleop.controllers.request.assert_called_once_with(target, end)
+    elif outcome == 'off':
+        teleop.controllers.request.assert_called_once_with(None, now)
+    else:
+        teleop.controllers.request.assert_not_called()
+    assert teleop.check is None

@@ -5,6 +5,7 @@ from xml.etree import ElementTree
 from legged_description.controllers import controller_layers
 from legged_description.launch import share
 import pytest
+import yaml
 
 
 def test_read_only_broadcasters(plan, package):
@@ -45,7 +46,10 @@ def test_controller_layers(plan, package, mode):
             motion['sit_static_controller'] = 2
     if mode == 'rl':
         layers.append('rl')
-        motion['rl_controller'] = 3
+        if package == 'g1_description':
+            motion.update(amp_controller=3, evolution_controller=4)
+        else:
+            motion['rl_controller'] = 3
     configs = dict(nodes)['ros2_control_node'][1:]
     assert list(configs) == [directory / f'{layer}.yaml' for layer in layers]
     spawners = [(args[0], '--inactive' in args) for name, args in nodes if name == 'spawner']
@@ -56,6 +60,10 @@ def test_controller_layers(plan, package, mode):
         bindings = {k.removeprefix('controller_bindings.'): v for k, v in teleop.items()
                     if k.startswith('controller_bindings.')}
         assert bindings == {**motion, 'off': 9}
+        if package == 'g1_description' and mode == 'rl':
+            assert list(teleop['perception_controllers']) == ['evolution_controller']
+        else:
+            assert 'perception_controllers' not in teleop
 
 
 def test_reject_duplicate_controller(tmp_path):
@@ -98,3 +106,16 @@ def test_keyboard_launch(plan, package, tmp_path):
     assert tuple(params) == (custom, {'key_timeout_s': 0.6})
     (_, params), = plan(package, entry, language='zh', input_mode='terminal')
     assert tuple(params) == (config, {'language': 'zh'}, {'input_mode': 'terminal'})
+
+
+def test_g1_evolution_grid_matches_perception():
+    config = share('g1_description') / 'config'
+    policy = yaml.safe_load((config / 'rl_policy/evolution_policy/policy.yaml').read_text())
+    params = yaml.safe_load((config / 'perception/elevation.yaml').read_text())
+    elevation = params['legged_elevation']['ros__parameters']
+    scan, = [t for t in policy['inputs'] if t['kind'] == 'height_scan']
+    for key in ('frame_id', 'resolution', 'center_offset_xy', 'size_xy'):
+        assert scan[key] == elevation[key]
+    assert scan['ordering'] == 'xy'
+    assert scan['timeout_s'] == elevation['max_map_age_s']
+    assert policy['robot']['anchor_body'] == elevation['frame_id']

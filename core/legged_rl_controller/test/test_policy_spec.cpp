@@ -58,6 +58,38 @@ TEST(Spec, ScanGeometry) {
 
 namespace legged::core
 {
+// Validate the G1 Evolution deployment contract.
+TEST(Spec, G1Evolution) {
+  const auto s = load_spec(G1_EVOLUTION_POLICY);
+  EXPECT_DOUBLE_EQ(s.dt, 0.02);
+  EXPECT_EQ(s.output, "actions");
+  EXPECT_EQ(s.joints, load_spec(G1_POLICY).joints);
+  EXPECT_EQ(s.offset, s.defaults);
+  ASSERT_EQ(s.joints.size(), 29u);
+  EXPECT_FLOAT_EQ(s.scale[3], 0.35066146f);
+  EXPECT_FLOAT_EQ(s.scale[4], 0.43857732f);
+  EXPECT_FLOAT_EQ(s.scale[28], 0.07450087f);
+  EXPECT_TRUE(s.need_goal && s.need_anchor);
+  EXPECT_FALSE(s.need_velocity || s.need_odom || s.has_gate);
+  EXPECT_FLOAT_EQ(s.goal_distance, 2.f);
+  ASSERT_EQ(s.inputs.size(), 2u);
+  const auto & obs = s.inputs[0];
+  EXPECT_EQ(obs.name, "obs");
+  EXPECT_EQ(obs.shape, (Shape{1, 485}));
+  EXPECT_FALSE(obs.frame_major);
+  const std::vector<Term> terms = {
+    Term::Goal, Term::Angular, Term::Gravity, Term::RelativePosition, Term::Speed, Term::Action};
+  ASSERT_EQ(obs.terms.size(), terms.size());
+  for (size_t i = 0; i < terms.size(); ++i) {
+    EXPECT_EQ(obs.terms[i].type, terms[i]);
+    EXPECT_EQ(obs.terms[i].history, 5u);
+  }
+  EXPECT_EQ(s.inputs[1].name, "actor_terrain");
+  EXPECT_EQ(s.inputs[1].shape, (Shape{1, 1, 21, 33}));
+  EXPECT_EQ(s.scan.frame, s.anchor);
+  EXPECT_FLOAT_EQ(s.scan.offset, 0.8282f);
+}
+
 TEST(Spec, GoalDistanceAndHistory) {
   std::ifstream stream(std::filesystem::path(FIXTURES) / "gated.yaml");
   std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
