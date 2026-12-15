@@ -103,7 +103,7 @@ ros2 topic hz /height_scan
 
 在 RViz2 设固定帧为 `odom`，比较 `/cloud_registered` 和 `/legged_elevation/debug_cloud`。平地最低足底应接近零，G1 站立躯干高度约 0.83 m。检查转腰时根节点位置与速度。单独清图可调用 `/legged_elevation/clear_map`。
 
-G1 由传播位姿触发采样，Go2 由点云触发。G1 配置为 21×33，Go2 配置为 11×17。仅使用平地输入的策略不会消费这些数据。通过 `config_file:=/绝对路径/参数.yaml` 修改采样参数，G1 默认采用下方 Evolution 窗口，沿躯干朝向前移 1 米，纵向覆盖 −0.6 至 2.6 米。AMP Perceptive 使用 `[0.0, 0.0]`。感知配置和策略的 `center_offset_xy` 必须一致。这里仅覆盖其高程输入，未接入 Goal。
+G1 由传播位姿触发采样，Go2 由点云触发。G1 配置为 21×33，Go2 配置为 11×17。仅使用平地输入的策略不会消费这些数据。通过 `config_file:=/绝对路径/参数.yaml` 修改采样参数，G1 默认采用下方 Evolution 窗口，沿躯干朝向前移 1 米，纵向覆盖 −0.6 至 2.6 米。AMP Perceptive 使用 `[0.0, 0.0]`。感知配置和策略的 `center_offset_xy` 必须一致。Evolution 的目标输入见[平面目标观测](../rl/customization.md#平面目标观测)。
 
 ```yaml
 legged_elevation:

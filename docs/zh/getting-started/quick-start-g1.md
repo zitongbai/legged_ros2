@@ -74,7 +74,7 @@ G1 的 [static.yaml](../../../robots/g1_description/config/ros2_control/static.y
 ros2 launch g1_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
-仓库提供 29 自由度平地策略 `g1_amp_flat`。部署时请将 [amp_policy](../../../robots/g1_description/config/rl_policy/amp_policy) 目录中的 `policy.yaml`、`policy.onnx` 和 `policy.onnx.data` 放在一起。可在 `config/ros2_control/rl.yaml` 中修改 `policy_config_path`。详见[策略配置](../rl/customization.md)。
+RL 入口同时加载 `amp_controller`（键盘 `3`、手柄 `LB + X`）和 `evolution_controller`（键盘 `4`、手柄 `LB + Y`），两者初始均为 inactive。Evolution 依赖躯干位姿和高程图，使用速度遥控时还需 `goal_source:=cmd_vel`。下文演示无需感知的平地 AMP。部署时请将 [amp_policy](../../../robots/g1_description/config/rl_policy/amp_policy) 目录中的 `policy.yaml`、`policy.onnx` 和 `policy.onnx.data` 放在一起。可在 `config/ros2_control/rl.yaml` 中修改 `policy_config_path`。详见[策略配置](../rl/customization.md)。
 
 ## Unitree Sim2Sim
 
@@ -112,13 +112,13 @@ ros2 control switch_controllers --activate stand_static_controller
 等待约 5 秒，让关节到达站立姿态。在 MuJoCo 窗口中逐次按 **8** 放长弹力带，直到双脚着地、躯干直立。在默认场景中实测从初始长度按 6 次、每次间隔约半秒即可，实际以落地姿态为准。按 **7** 可收短。静态控制器只跟踪关节姿态，过早完全卸载支撑会使机器人倾倒。保持部分支撑，回到终端 3 执行切换。
 
 ```bash
-ros2 control switch_controllers --deactivate stand_static_controller --activate rl_controller
+ros2 control switch_controllers --deactivate stand_static_controller --activate amp_controller
 ```
 
 切换成功后在仿真窗口按一次 **9** 解除支撑。该键会切换弹力带状态，如果行走时机器人被拉回原点，请停止发送速度并确认弹力带已经解除。确认机器人能独立站稳、诊断显示 `safety_triggered: false`，再以 20 Hz 发送 5 秒前进指令。停止发布 0.5 秒后策略的速度指令归零。
 
 ```bash
-ros2 topic echo /rl_controller/diagnostics --once
+ros2 topic echo /amp_controller/diagnostics --once
 ros2 topic pub -r 20 -t 100 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5}}"
 ros2 topic echo /sportmodestate --once --field position
 ```

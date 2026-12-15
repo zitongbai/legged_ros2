@@ -1,10 +1,14 @@
 # Deploying an ONNX policy
 
-Start from [Go2](../robots/go2_description/config/rl_policy/policy.yaml) or the [G1 flat-ground AMP policy](../robots/g1_description/config/rl_policy/amp_policy/policy.yaml). Both include trained models. Keep the G1 export and its external weights (`policy.onnx.data`) together. At 50 Hz it maps a single `obs[1,495]` tensor to `actions[1,29]` with five frames per term and a 0.25 action scale. Verify the tensor names, preprocessing, gains and joint order against the actual export.
+Start from [Go2](../robots/go2_description/config/rl_policy/policy.yaml) or the [G1 flat-ground AMP policy](../robots/g1_description/config/rl_policy/amp_policy/policy.yaml). Both include trained models. Keep the G1 AMP export and its external weights (`policy.onnx.data`) together. At 50 Hz it maps a single `obs[1,495]` tensor to `actions[1,29]` with five frames per term and a 0.25 action scale. Verify the tensor names, preprocessing, gains and joint order against the actual export.
+
+[G1 Evolution](../robots/g1_description/config/rl_policy/evolution_policy/policy.yaml) includes the ONNX actor with embedded vector normalization. Its inputs are `obs[1,485]` and `actor_terrain[1,1,21,33]`. The output is `actions[1,29]`. Hardware RL and [MuJoCo 4](mujoco4.md) load both G1 policies inactive. AMP can run without perception. Enable localization and elevation before switching to Evolution.
+
+For policies that require perception, include the controller name in `perception_controllers` in both teleop profiles. The keyboard and joystick query `/<controller>/check_perception` before requesting a switch. The controller checks the latest required perception inputs with the policy's frame, grid and timeout rules. Direct controller manager requests bypass this precheck. Runtime faults still latch damping.
 
 ## Configuration
 
-Set `rl_controller.ros__parameters.policy_config_path` in `config/ros2_control/rl.yaml`. The plugin resolves `package://` locations. Relative paths in the policy file resolve from its directory. Set one IMU name and make the controller frequency equal to `1/model.dt`.
+G1 uses `amp_controller` and `evolution_controller`. Go2 uses `rl_controller`. Set `<controller>.ros__parameters.policy_config_path` in `config/ros2_control/rl.yaml`. The MJCF generator uses `default_rl_controller` in `config/launch.yaml` to select the initial pose. The plugin resolves `package://` locations. Relative paths in the policy file resolve from its directory. Set one IMU name and make the controller frequency equal to `1/model.dt`.
 
 * Schema 1 uses `robot.joint_names` as the policy order. Every array of joint defaults, stiffness, damping, action scales or offsets follows that order. ONNX shape checks cannot verify joint semantics.
 * Each vector input concatenates its terms in YAML order. Terms support scalar or per-coordinate scale, optional clipping before scaling and independent histories. History resets by filling every slot with the first sample. The order is oldest to newest. With `term_major`, all samples of a term are adjacent. With `frame_major`, all terms must have the same history length.
@@ -29,6 +33,6 @@ See the complete [tracking configuration](../core/legged_rl_controller/test/fixt
 
 For each lookahead, `motion_command` contributes q then dq. The other terms are `motion_anchor_pos_b` and `motion_anchor_ori_b`. When anchor and root coincide, odometry supplies the pose. Otherwise provide the configured body via PoseStamped. The player aligns translation and yaw to the first valid sample, interpolates linearly and with SLERP, advances by model dt on success and holds the last frame.
 
-Read `ros2 topic echo /rl_controller/diagnostics` while active. Ages of -1 indicate missing or unused data. A latched error requires a deactivate/activate cycle after its cause has cleared.
+Read `/amp_controller/diagnostics` or `/evolution_controller/diagnostics` on G1 or `/rl_controller/diagnostics` on Go2 while active. Ages of -1 indicate missing or unused data. A latched error requires a deactivate/activate cycle after its cause has cleared.
 
 For a goal-conditioned model, use `{name: goal_xy_heading, history: 5, params: {max_distance: 2.0}}` at the trained vector offset. Each sample contains yaw-local XY displacement with radial clipping, followed by sine and cosine of relative heading. Set G1's `anchor_pose_topic` to `anchor_pose_propagated`. Both poses must use `goal_frame` (default `odom`). Launch with `goal_source:=pose` for a single RViz target or `goal_source:=cmd_vel` for streaming targets. The existing AMP policy keeps its velocity input.

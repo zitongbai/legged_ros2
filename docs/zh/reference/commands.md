@@ -95,7 +95,9 @@ ros2 control list_hardware_components
 ros2 topic list
 ros2 topic echo /joint_states
 ros2 topic echo /cmd_vel
-ros2 topic echo /rl_controller/diagnostics
+ros2 topic echo /amp_controller/diagnostics  # G1 AMP
+ros2 topic echo /evolution_controller/diagnostics  # G1 Evolution
+ros2 topic echo /rl_controller/diagnostics   # Go2
 ```
 
 ## TF 检查

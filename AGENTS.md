@@ -6,7 +6,7 @@ This file applies to the entire `legged_ros2` repository—a ROS 2 Humble, `ros2
 
 - **Git repository root**: `<workspace_root>/src/legged_ros2` (inspect source, edit files, run Git commands here).
 - **ROS 2 workspace root**: `<workspace_root>` (e.g., `~/deploy_ws`). **Run all `colcon` commands from here** (`colcon build`, `colcon test`, `colcon list`, `colcon test-result`) so `build/`, `install/`, and `log/` stay in the workspace root.
-- **Training reference (read-only)**: external training repos (e.g., `terrain_lab`) are strictly read-only for verifying training-side observation math, constants, and data contracts.
+- **Training reference (read-only)**: external training repos are strictly read-only for verifying training-side observation math, constants, and data contracts.
 
 ## Package Layout & Ownership
 
@@ -89,7 +89,7 @@ python3 -m pytest -q src/legged_ros2/test src/legged_ros2/tools/legged_calibrati
 - **Single source of truth & fail-fast**: The `robot.joint_names` field in the `policy.yaml` selected by `policy_config_path` is the sole authority for policy joint order; map hardware and offline trajectory joints by name. Fail fast on any schema, port, shape, rate (`update_rate` vs `1/dt`), or semantic mismatch—never silently zero-fill or guess.
 - **Observation & perception semantics**:
   - `HeightScan.msg` carries raw `z_sensor - z_ground` in `header.frame_id`; the policy subtracts `height_offset` exactly once.
-  - Keep quaternion convention (`xyzw` vs Eigen `wxyz`), `yaw_quat` (`atan2`), the two distinct 6D rotation encodings (`yaw_free_rot_tan_norm` vs `rot6d_first_two_cols`), history layout (`term_major` / `frame_major`), perception gate consumption tracking, and action scaling aligned with `terrain_lab` and locked by unit tests.
+  - Keep quaternion convention (`xyzw` vs Eigen `wxyz`), `yaw_quat` (`atan2`), the two distinct 6D rotation encodings (`yaw_free_rot_tan_norm` vs `rot6d_first_two_cols`), history layout (`term_major` / `frame_major`), perception gate consumption tracking, and action scaling aligned with the reference policy and locked by unit tests.
 - **Safety latching**: stale `cmd_vel` zeros velocity commands; invalid robot state, missing/stale required perception/odom/anchor inputs, inference exceptions, or NaN/Inf outputs/hidden states must latch safe damping until `on_deactivate()` + `on_activate()`.
 
 ## Safe Verification (Read-Only & Unitree Sim2Sim)

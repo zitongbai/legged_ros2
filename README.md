@@ -23,7 +23,7 @@ Modular ROS 2 Humble framework for synchronous ONNX RL policy deployment on legg
 | `core/legged_ros2_controller` | `LeggedController` base class, zero-allocation `JointInterface`, and `StaticController` (stand on both robots, sit on Go2) |
 | `core/legged_rl_controller` | Pure C++ `legged_rl_core` engine + thin `LeggedRLController` ROS 2 plugin + `gtest` suite |
 | `hardware/legged_sim_hardware` | Named joint and IMU transport between ros2_control and simulation |
-| `sim/legged_mujoco_sim` | [MuJoCo 4.1.0 flat-ground simulation for G1 and Go2](docs/mujoco4.md) |
+| `sim/legged_mujoco_sim` | [MuJoCo 4.1.0 terrain and LiDAR simulation for G1 and Go2](docs/mujoco4.md) |
 | `hardware/legged_unitree_hardware` | Unitree Go2/G1 `SystemInterface` plugins, CRC, Joy bridges, `unitree_lidar` service management and shared `bringup.launch.py` |
 | `perception/legged_mapping` | FAST-LIO input configuration and ground-aligned odometry bridge |
 | `perception/legged_elevation` | GPU elevation mapping and height-scan integration |
@@ -72,15 +72,19 @@ For offline installation or custom ONNX Runtime paths, see [third_party/README.m
 
 ### MuJoCo 4 with ros2_control
 
-Start one robot in a dedicated localhost domain. The initial pose stays held until you [activate the controllers and release the hold](docs/mujoco4.md#启动与控制).
+For the optional C++ Studio window, follow the [native build instructions](docs/mujoco4.md#安装图形界面). Omit `headless:=false` for a headless run without Studio. Start one robot in a dedicated localhost domain. The initial pose stays held until you [activate the controllers and release the hold](docs/mujoco4.md#启动与控制).
 
 ```bash
 source /opt/ros/humble/setup.bash
 source install/local_setup.bash
 export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=193
-ros2 launch g1_description bringup_sim.launch.py
+ros2 launch g1_description bringup_sim.launch.py headless:=false
 # For Go2, use go2_description in place of g1_description.
 ```
+
+G1 hardware and MuJoCo 4 load AMP and Evolution from the same [RL registry](robots/g1_description/config/ros2_control/rl.yaml). Both start inactive. Select AMP with `3` or Evolution with `4` after pose and height data are ready. Set `goal_source:=cmd_vel` for keyboard steering with Evolution. The default `pose` accepts an odom goal.
+
+G1 and Go2 start in the [combined terrain arena](docs/mujoco4.md#综合训练场). To spawn at a specific obstacle, choose a [standalone course](docs/mujoco4.md#单项地形) such as `scene:=stepping_stones_horizontal` or `scene:=slope`. Use `perception:=height_scan` for ground truth or `perception:=both mapping:=true` to compare simulated LiDAR mapping with ground truth. Use `show_height_scan:=true` or press `H` in Studio to display ground-truth sample points. With mapping enabled, `use_rviz:=true` opens the LiDAR map in RViz. Use `scene:=flat` for an empty plane. See [G1 Evolution and keyboard control](docs/mujoco4.md#g1-通过键盘使用-evolution) for startup and reset steps.
 
 ### 1. Read-Only Bringup (Safe Check Without Hardware Output)
 
@@ -114,8 +118,8 @@ ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=true
 # Terminal 3: Switch controllers and command velocity
 source src/legged_ros2/scripts/sim/env_unitree.sh
 ros2 control switch_controllers --activate stand_static_controller
-ros2 control switch_controllers --deactivate stand_static_controller --activate rl_controller
-ros2 topic echo /rl_controller/diagnostics
+ros2 control switch_controllers --deactivate stand_static_controller --activate amp_controller
+ros2 topic echo /amp_controller/diagnostics
 ```
 
 See [third_party/README.md](third_party/README.md#unitree-sim2sim) and [G1 Quick Start](docs/zh/getting-started/quick-start-g1.md#unitree-sim2sim) for full details.

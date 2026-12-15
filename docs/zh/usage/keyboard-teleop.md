@@ -4,6 +4,35 @@
 
 ## 在仿真中启动
 
+### MuJoCo 4 和 Studio
+
+先完成 [MuJoCo 4 安装](../../mujoco4.md)。在两个 Zsh 终端中分别加载环境。若仿真已经运行，只需在新终端使用与仿真相同的本机域并启动键盘。Go2 将两条启动命令中的 `g1_description` 换成 `go2_description`。
+
+```zsh
+cd ~/deploy_ws
+source /opt/ros/humble/setup.zsh
+source install/local_setup.zsh
+export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=195
+```
+
+在终端一启动仿真。
+
+```zsh
+ros2 launch g1_description bringup_sim.launch.py headless:=false
+```
+
+在终端二启动中文键盘面板。省略 `language:=zh` 时默认英文，按 `Tab` 可随时切换。
+
+```zsh
+ros2 launch g1_description keyboard_teleop.launch.py language:=zh
+```
+
+G1 默认 AMP 从 `policy_pose` 开始。保持 `HELD` 时，在键盘终端按 `3`，等面板显示“RL 已就绪”。切到 **Studio 窗口按空格** 开始物理步进，再回到键盘终端控制运动。**键盘终端的空格** 只清零速度。保持期间物理积分冻结，等待不会让机器人完成站立动作。
+
+需要在仿真中使用 G1 Evolution 时，按[地形与感知仿真步骤](../../mujoco4.md#g1-通过键盘使用-evolution)启动并等待高程图，再按 `4`。使用速度转目标时请在 Studio 保持并停用策略后再退出键盘，避免目标断流触发保护。
+
+### Unitree Sim2Sim
+
 先完成 [Unitree Sim2Sim 安装](../../../third_party/README.md#unitree-sim2sim)。如果刚更新了工作区，在工作区根目录加载平时使用的 ROS 环境，然后运行 `colcon build --symlink-install --packages-up-to legged_teleop g1_description go2_description`。
 
 下面三个 Bash 或 Zsh 终端都从仓库根目录启动。仅在确认隔离的本机仿真域中启用低层写入。仿真器默认使用域 1 和回环接口 `lo`。如果已设置 `ROS_DOMAIN_ID`，请确保它和仿真器一致。
@@ -32,7 +61,7 @@ ros2 launch g1_description keyboard_teleop.launch.py
 
 1. 面板显示机型和关节频率后，在终端 3 按 `1`，等约 5 秒完成站立轨迹。
 2. **G1** 在 MuJoCo 窗口逐次按 `8` 放长弹力带，直到双脚着地，保留部分支撑。默认场景实测约 6 次。Go2 跳过此步。
-3. 回到终端 3 按 `3`。看到 `rl_controller` 和 `RL ready` 后，G1 在 MuJoCo 窗口按一次 `9` 解除弹力带。确认机器人能独立站稳。
+3. 回到终端 3 按 `3`。看到活动控制器（G1 为 `amp_controller`，Go2 为 `rl_controller`）和 `RL ready` 后，G1 在 MuJoCo 窗口按一次 `9` 解除弹力带。确认机器人能独立站稳。
 4. 焦点切回终端 3，按住 `W` 前进，按空格停车。面板显示发出的目标速度，实际运动请观察仿真窗口。
 
 ## 快捷键
@@ -40,7 +69,8 @@ ros2 launch g1_description keyboard_teleop.launch.py
 | 按键 | 功能 |
 |---|---|
 | `Tab` | 切换中文和英文，保留档位和当前运动指令 |
-| `1` / `3` | 切换到站立或 RL 控制器，保留广播器 |
+| `1` / `3` | 切换到站立或平地策略（G1 AMP、Go2 RL），保留广播器 |
+| `4` | G1 切换到 Evolution，需位姿和高程图就绪 |
 | `2` | 仅 Go2 切换到坐下控制器，G1 未绑定 |
 | `W` / `S` | 前进、后退，默认 0.5 m/s |
 | `A` / `D` | 左移、右移，默认 0.3 m/s |
@@ -51,7 +81,9 @@ ros2 launch g1_description keyboard_teleop.launch.py
 | `0` | 停用当前活动的运动控制器。G1 失去支撑可能倒地 |
 | `Esc` 或 `Ctrl+C` | 发送零速度后退出面板，保留当前控制器 |
 
-G1 无支撑站立时请用空格停车，保留当前控制器。
+G1 手柄的 `LB + X` 对应 AMP，`LB + Y` 对应 Evolution。键盘与手柄在切换到 Evolution 前都会[检查感知输入](../rl/customization.md#切换前检查)。检查未通过时保留当前控制器。
+
+使用速度控制时，键盘空格发送零速度并保留当前控制器。固定目标模式下，空格不会取消已发送的目标。
 
 ## 组合按键
 
@@ -82,15 +114,15 @@ G1 无支撑站立时请用空格停车，保留当前控制器。
 - 方向键指令只在 RL 活动且诊断正常时默认以 20 Hz 发布。方向归零时立即更新速度。终端模式若首次按键重复延迟较长，可用 `ros2 launch g1_description keyboard_teleop.launch.py key_timeout_s:=0.6`。允许范围为 0.05 到 1.0 秒，增大会延长终端模式下松键后的停车等待时间。
 - 控制器状态超过 1 秒未刷新，或关节状态、RL 诊断超过 0.5 秒未刷新时，面板清零运动指令。发生 RL 故障时先排除原因，再停用并重新激活控制器。诊断正常无法证明机器人没有摔倒。
 - 看到 `Other cmd_vel publisher` 时，退出其他遥控工具或用 `enable_teleop:=false` 重新启动控制栈。冲突期间面板暂停速度和控制器激活请求，无法阻止其他节点发送速度。
-- 节点使用相对话题和服务名。使用命名空间时，为面板和控制栈配置相同的命名空间，必要时重映射 `cmd_vel`、`joint_states` 和 `rl_controller/diagnostics`。
+- 节点使用相对话题和服务名。使用命名空间时，为面板和控制栈配置相同的命名空间，必要时重映射 `cmd_vel`、`joint_states` 和 `<控制器名>/diagnostics`。
 
 ## 平面目标模式
 
 目前 G1 的 AMP 直接消费 `cmd_vel`。以下功能供声明了 [goal_xy_heading](../rl/customization.md#平面目标观测) 的策略使用，切换目标来源不会改变网络的输入结构。
 
-在 `bringup_rl.launch.py` 中用 `goal_source` 选择一种来源。
+在 `bringup_rl.launch.py` 或 `bringup_sim.launch.py` 中用 `goal_source` 选择 Evolution 的目标来源。用 WASD 或摇杆控制 Evolution 时选 `cmd_vel`。
 
 - `pose` 为默认值。在 G1 的定位或高程图 RViz 窗口，用 **2D Goal Pose** 在 `odom` 中点击并拖动确定终点和航向。控制器激活后接收一次 `/goal_pose` 即保持该绝对目标。向 `/<控制器名>/cancel_goal` 发布一次 `std_msgs/msg/Empty` 会重新锁定当前位姿。RViz 的 Fixed goal 箭头只显示最后一次点击，取消后可能仍然可见。
-- `cmd_vel` 额外启动 `velocity_to_goal_node`。用键盘时加 `enable_teleop:=false` 关闭手柄入口。转换节点使用最新的 `/anchor_pose_propagated`，每收到一条 Twist 就发布一次 `/teleop/goal_pose`，可在 RViz 勾选 Teleop goal。两路目标均为 `odom` 下的 PoseStamped。
+- `cmd_vel` 额外启动 `velocity_to_goal_node`。使用实机入口和键盘时加 `enable_teleop:=false` 关闭手柄入口。转换节点使用最新的 `/anchor_pose_propagated`，每收到一条 Twist 就发布一次 `/teleop/goal_pose`，可在 RViz 勾选 Teleop goal。两路目标均为 `odom` 下的 PoseStamped。
 
 [G1 参数](../../../robots/g1_description/config/goal_teleop.yaml) 将机身平面速度乘以 2 秒，按向量长度限制到 1.5 米，再按当前偏航转到世界坐标。角速度乘以 1.5 秒，限制在 ±1 弧度。第一次收到零速度时锁定当前位置和朝向，后续零速度维持该目标。若速度断流或位姿过期，转换节点停止发布。收到第一条遥控目标后，目标超过 `goal_timeout_s`（默认 0.5 秒）将触发控制器阻尼保护，需重新激活。

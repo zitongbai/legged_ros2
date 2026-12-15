@@ -20,15 +20,15 @@
 
 ## 控制器配置
 
-各机型的 `config/ros2_control/` 按功能拆分。共享 launch 将下表中的参数文件按顺序传给 `ros2_control_node`，并根据各文件的 `controller_manager.ros__parameters` 创建 spawner。跨文件重复声明同一控制器会导致启动失败。
+各机型的 `config/ros2_control/` 按功能拆分。[共用控制器启动逻辑](../../../robots/legged_description/legged_description/controllers.py)将下表中的参数文件按顺序传给 `ros2_control_node`，并根据各文件的 `controller_manager.ros__parameters` 创建 spawner。跨文件重复声明同一控制器会导致启动失败。
 
 | 启动入口 | 按顺序加载的文件 | 初始状态 |
 | --- | --- | --- |
 | `bringup_broadcasters.launch.py` | `broadcasters.yaml` | 关节和 IMU 广播器激活，硬件只读 |
 | `bringup_static.launch.py` | `broadcasters.yaml`、`static.yaml` | 广播器激活，静态控制器待激活 |
-| `bringup_rl.launch.py` | `broadcasters.yaml`、`static.yaml`、`rl.yaml` | 广播器激活，静态和 RL 控制器待激活 |
+| `bringup_rl.launch.py`、`bringup_sim.launch.py` | `broadcasters.yaml`、`static.yaml`、`rl.yaml` | 广播器激活，静态和 RL 控制器待激活 |
 
-控制循环频率与广播参数在 `broadcasters.yaml` 中维护。修改静态姿态和增益只需编辑 `static.yaml`，G1 配置站立，Go2 配置站立和坐下。`rl.yaml` 只配置 RL 插件、策略路径和相关参数。单独加载 `rl.yaml` 无法启动完整控制栈。
+控制循环频率与广播参数在 `broadcasters.yaml` 中维护。修改静态姿态和增益只需编辑 `static.yaml`，G1 配置站立，Go2 配置站立和坐下。`rl.yaml` 只配置 RL 插件、策略路径和相关参数。G1 实机和 MuJoCo 4 共用这份注册表，同时加载 AMP 和 Evolution。Go2 保留原有的 `rl_controller`。
 
 ## 每个控制周期
 

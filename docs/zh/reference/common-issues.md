@@ -86,7 +86,7 @@ ros2 control list_hardware_interfaces
 
 ## 控制器激活后保持阻尼
 
-检查 `/rl_controller/diagnostics` 的 `safety_reason` 和输入年龄，确认机器人状态与所有必需输入都已就绪。排除异常后停用再激活控制器。详情见[策略配置](../rl/customization.md)。
+检查 G1 的 `/amp_controller/diagnostics`、`/evolution_controller/diagnostics` 或 Go2 的 `/rl_controller/diagnostics` 中的 `safety_reason` 和输入年龄，确认机器人状态与所有必需输入都已就绪。排除异常后停用再激活控制器。详情见[策略配置](../rl/customization.md)。
 
 ## RViz 中 TF 不完整
 
