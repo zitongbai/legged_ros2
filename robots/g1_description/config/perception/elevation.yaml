@@ -1,6 +1,11 @@
 legged_elevation:
   ros__parameters:
     frame_id: torso_link
+    sampling_mode: on_pose
+    pose_topic: /anchor_pose_propagated
+    max_sample_rate_hz: 100.0
+    max_map_age_s: 0.25
+    debug_rate_hz: 10.0
     alignment: yaw
     size_xy: [3.2, 2.0]
     center_offset_xy: [1.0, 0.0]  # Evolution, metres along torso yaw

@@ -30,6 +30,10 @@ def elevation(context):
             str(nv / 'cuda_nvrtc/lib'), str(nv / 'cuda_runtime/lib'),
             os.getenv('LD_LIBRARY_PATH', '')])
     parameters = [str(config)]
+    for key, kind in [('sampling_mode', str), ('max_sample_rate_hz', float)]:
+        option = LaunchConfiguration(key, default='')
+        if option.perform(context):
+            parameters.append({key: ParameterValue(option, value_type=kind)})
     debug = LaunchConfiguration('publish_debug_cloud')
     if debug.perform(context):
         parameters.append({'publish_debug_cloud': ParameterValue(debug, value_type=bool)})
@@ -44,6 +48,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('venv_path', default_value=default),
         DeclareLaunchArgument('config_file', description='Elevation ROS parameter YAML path'),
+        DeclareLaunchArgument('sampling_mode', default_value='', choices=['', 'on_scan', 'on_pose']),
+        DeclareLaunchArgument('max_sample_rate_hz', default_value=''),
         DeclareLaunchArgument('publish_debug_cloud', default_value=''),
         OpaqueFunction(function=elevation),
     ])

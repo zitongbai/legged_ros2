@@ -62,3 +62,21 @@ G1 uses the Evolution window by default, centered 1 m forward along torso yaw. S
 The bridge publishes `odom` to the robot root and a separate `odom` to `camera_init` branch. Inspect `/cloud_registered` and `/legged_elevation/debug_cloud` in RViz with fixed frame `odom`. A finite inpainted map still needs sufficient observed cells to produce a scan.
 
 See the [configuration and calibration guide](zh/mapping/perception.md) for custom windows, IMU frame checks and offline replay.
+
+### G1 high-rate sampling
+
+G1 uses the pinned FAST_LIO fork and a local `config/perception/fast_lio.yaml`.
+When upgrading an old checkout, remove or update `third_party/FAST_LIO`, then
+run the perception setup script, rebuild the description package and source the
+updated workspace. The independent IMU
+propagator consumes scan-end corrections and raw IMU. The bridge publishes
+`/anchor_pose_propagated` through a rigid sensor transform without adding TF.
+The GPU fuses scans at 10 Hz. Pose events resample the CPU snapshot at a
+target of 100 Hz. HeightScan carries both the pose stamp and original cloud
+measurement stamp. Subscribe best-effort. To revert, pass
+`enable_imu_propagation:=false` to localization and `sampling_mode:=on_scan`
+to elevation. Go2 retains scan-triggered sampling.
+
+For a local Livox run use `bash src/legged_ros2/scripts/real/record_open_loop.sh`
+in a sourced terminal. See the [recording guide](zh/mapping/perception.md#g1-高频位姿与开环录包)
+for the recorded topic manifest and output layout.

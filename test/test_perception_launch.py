@@ -63,7 +63,14 @@ def test_perception(plan, package, tmp_path):
     backend.write_text('{}')
     (tmp_path / 'lib/python3.10/site-packages/elevation_mapping_cupy').mkdir(parents=True)
     loc = dict(plan(package, 'localization', fast_lio_config=str(backend), use_rviz='true'))
-    assert list(loc) == ['fastlio_mapping', 'robot_odom_bridge_node', 'rviz2']
+    extra = ['imu_propagator_node'] if package == 'g1_description' else []
+    assert list(loc) == ['fastlio_mapping', 'robot_odom_bridge_node', *extra, 'rviz2']
+    if extra:
+        enabled = dict(plan(package, 'localization'))
+        assert enabled['imu_propagator_node'][0] == root / 'config/perception/fast_lio.yaml'
+        off = dict(plan(package, 'localization', enable_imu_propagation='false'))
+        assert 'imu_propagator_node' not in off
+        assert not off['robot_odom_bridge_node'][0]['enable_imu_propagation']
     bridge, = loc['robot_odom_bridge_node']
     assert Path(bridge['config_file']) == root / 'config/perception/localization.yaml'
     if package == 'g1_description':
@@ -104,7 +111,8 @@ def test_onboard_and_replay(plan, tmp_path):
     for selection in ('unitree', str(profile)):
         nodes = dict(plan('g1_description', 'localization', sensors=selection,
                           fast_lio_config=str(backend), auto_init_on_startup='true'))
-        assert list(nodes) == ['fastlio_mapping', 'robot_odom_bridge_node']
+        assert list(nodes) == ['fastlio_mapping', 'robot_odom_bridge_node', 'imu_propagator_node']
+        assert nodes['imu_propagator_node'][1]['common.imu_topic'] == '/utlidar/imu_livox_mid360'
         assert nodes['fastlio_mapping'][1]['preprocess.lidar_type'] == 2
         bridge, = nodes['robot_odom_bridge_node']
         assert bridge['imu_topic'] == '/utlidar/imu_livox_mid360'

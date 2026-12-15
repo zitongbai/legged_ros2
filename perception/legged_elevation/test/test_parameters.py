@@ -78,3 +78,41 @@ def test_coverage_before_rejection(backend, observed_rows, accepted):
             assert node.publisher.publish.call_args.args[0].offset_x == 1.
     finally:
         node.destroy_node()
+
+
+@pytest.mark.parametrize('rate, count', [(100., 10), (200., 20)])
+def test_on_pose(backend, rate, count):
+    from geometry_msgs.msg import PoseStamped
+    from std_srvs.srv import Trigger
+
+    rclpy.init(args=['--ros-args', '-p', 'frame_id:=scan', '-p', 'body_frame:=mount',
+                     '-p', 'sampling_mode:=on_pose', '-p', f'max_sample_rate_hz:={rate}'])
+    node = ElevationNode()
+    try:
+        node.tf.lookup = Mock(return_value=np.eye(4))
+        node.publisher = Mock()
+        node.grid.resolution = .1
+        node.grid.map.center_cpu = np.zeros(3)
+        node.grid.map.new_map = np.ones((3, 3, 3))
+        node.grid.layer.return_value = np.ones((21, 33))
+        node.pending = Mock()
+        node.pending.cancelled.return_value = False
+        stamp = rclpy.time.Time(seconds=1)
+        node.fuse(node.pending, stamp, create_cloud_xyz32(Header(), [[0., 0., 0.]]))
+        assert not node.publisher.publish.called
+        pose = PoseStamped()
+        pose.header.frame_id = 'odom'
+        for ms in [-1, *range(0, 100, 5), 90, 251]:
+            pose.header.stamp = rclpy.time.Time(nanoseconds=10**9 + ms*10**6).to_msg()
+            node.on_pose(pose)
+        assert node.publisher.publish.call_count == count
+        out = node.publisher.publish.call_args.args[0]
+        assert out.measurement_stamp == stamp.to_msg()
+        assert out.header.stamp.nanosec == (100 - 1000 / rate) * 10**6
+        assert len(out.data) == 693
+        node.clear_map(None, Trigger.Response())
+        pose.header.stamp = stamp.to_msg()
+        node.on_pose(pose)
+        assert node.publisher.publish.call_count == count
+    finally:
+        node.destroy_node()

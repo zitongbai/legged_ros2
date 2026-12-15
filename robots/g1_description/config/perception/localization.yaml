@@ -1,4 +1,5 @@
-fast_lio_config: mid360.yaml
+fast_lio_config: fast_lio.yaml
+enable_imu_propagation: true
 root_frame: pelvis
 anchor_frame: torso_link
 auto_init_on_startup: true

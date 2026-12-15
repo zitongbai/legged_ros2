@@ -14,5 +14,5 @@ repositories:
     version: 6b9356cadf77084619ba406e6a0eb41163b08039
   FAST_LIO:
     type: git
-    url: https://github.com/Ericsii/FAST_LIO.git
-    version: 2fffc570a25d0df172720bac034fbdb6a13d2162
+    url: https://github.com/zitongbai/FAST_LIO.git
+    version: 860bea52a5457e765553878fa205e34ebe8e4939

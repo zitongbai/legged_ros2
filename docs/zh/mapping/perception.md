@@ -88,7 +88,7 @@ Go2 将包名替换为 `go2_description`。广播入口固定只读，传入 `en
 - `localization.yaml` 维护根与锚点坐标系、足底接触点、初始化方式和 `fast_lio_config`。
 - 本机 Livox 点云与 Xacro 共用 `config/calibration/lidar_extrinsics.yaml` 的 `lidar_cloud_frame`。如需替换外参，给传感器和广播入口传入相同的 `lidar_extrinsics_file`。驱动仍将 IMU 消息标记为 `livox_frame`。
 - 传感器 YAML 描述 `robot_imu.topic`、`robot_imu.frame_id` 及 `lidar` 的 `cloud_topic`、`imu_topic`、`cloud_format`、`point_time_unit`、`scan_lines`、`scan_rate`。原厂 `pointcloud2_xyzir_time` 选 FAST-LIO 类型 2，要求 float32 的 x、y、z、intensity、time 和 uint16 的 ring。逐点时间相对帧起点，支持 s、ms、us、ns。Livox `livox_custom` 选类型 1，偏移量单位固定为 ns。两款机器人均使用 4 线、10 Hz，关闭特征提取。
-- `fast_lio_config` 可填 FAST-LIO 配置目录中的文件名或绝对路径，当前机型选用 `mid360.yaml`。换雷达时同时核对内部外参。可用 `preprocess_blind` 覆盖最小距离，默认 0.5 米。`auto_init_on_startup:=auto` 使用机型默认值。
+- `fast_lio_config` 支持绝对路径和文件名，优先在定位配置同目录查找，再查 FAST-LIO 的 config 目录。G1 选用 `fast_lio.yaml`，Go2 选用 `mid360.yaml`。换雷达时同时核对内部外参。可用 `preprocess_blind` 覆盖最小距离，默认 0.5 米。`auto_init_on_startup:=auto` 使用机型默认值。
 - `elevation.yaml` 使用 ROS 参数格式，必填 `frame_id` 和 `body_frame`。通过 `sensor_frame`、`accepted_cloud_frames`、`cloud_topic`、`output_topic` 和 `odom_frame` 对接数据源。地图参数为 `map_resolution`、`map_length` 和 `enable_visibility_cleanup`。
 
 G1 和 Go2 默认自动初始化。启动定位前确保 RL 未激活、机器人静止站立且足底接地。桥接节点检查 IMU 静止状态，无法判断足底是否实际接地。悬挂调试时请传入 `auto_init_on_startup:=false`。
@@ -103,7 +103,7 @@ ros2 topic hz /height_scan
 
 在 RViz2 设固定帧为 `odom`，比较 `/cloud_registered` 和 `/legged_elevation/debug_cloud`。平地最低足底应接近零，G1 站立躯干高度约 0.83 m。检查转腰时根节点位置与速度。单独清图可调用 `/legged_elevation/clear_map`。
 
-高程节点按点云事件发布。G1 配置为 21×33，Go2 配置为 11×17。仅使用平地输入的策略不会消费这些数据。通过 `config_file:=/绝对路径/参数.yaml` 修改采样参数，G1 默认采用下方 Evolution 窗口，沿躯干朝向前移 1 米，纵向覆盖 −0.6 至 2.6 米。AMP Perceptive 使用 `[0.0, 0.0]`。感知配置和策略的 `center_offset_xy` 必须一致。这里仅覆盖其高程输入，未接入 Goal。
+G1 由传播位姿触发采样，Go2 由点云触发。G1 配置为 21×33，Go2 配置为 11×17。仅使用平地输入的策略不会消费这些数据。通过 `config_file:=/绝对路径/参数.yaml` 修改采样参数，G1 默认采用下方 Evolution 窗口，沿躯干朝向前移 1 米，纵向覆盖 −0.6 至 2.6 米。AMP Perceptive 使用 `[0.0, 0.0]`。感知配置和策略的 `center_offset_xy` 必须一致。这里仅覆盖其高程输入，未接入 Goal。
 
 ```yaml
 legged_elevation:
@@ -120,6 +120,34 @@ legged_elevation:
 用 `ros2 topic echo /legged_elevation/valid_ratio` 查看采样窗口中已观测且高度有限的格点比例（`std_msgs/msg/Float32`，0 到 1）。每次计算覆盖率都会发布，低于 70% 时仍发布比例，但不发布该帧高度和调试点云。若因 TF 缺失等原因未进入采样，则没有新比例。
 
 按机型配置 `body_boxes`，在 `body_frame` 下每六个连续浮点数表示一个包围盒的最小 XYZ 和最大 XYZ。未配置包围盒或填写空数组时只过滤非有限点。即使补全后的高度均为有限数，窗口内未观测或无效的格点占比超过 `max_invalid_ratio` 仍会拒发该帧。
+
+## G1 高频位姿与开环录包
+
+`deps.repos` 固定 FAST_LIO Fork 的提交。升级旧工作区时，先移除或更新旧的 `third_party/FAST_LIO`，再运行 `bash src/legged_ros2/scripts/setup/perception.sh`、构建机器人描述包并重新加载环境。
+
+| 话题 | 典型频率 | 用途 |
+| --- | --- | --- |
+| `/fast_lio/state` | 10 Hz | 扫描末校正状态、重力、偏置与加速度比例，可靠传输 |
+| `/fast_lio/imu_odometry` | 200 Hz | 独立进程从校正时刻重算缓存 IMU，后续每条新 IMU 推进一次 |
+| `/anchor_pose_propagated` | 最高 200 Hz | 桥接节点缓存刚性外参，直接计算 odom 中的躯干位姿，不新增 TF |
+| `/height_scan` | 目标 100 Hz | 使用最新 CPU 地图快照按位姿重采样，GPU 仍按点云融合 |
+| `/legged_elevation/debug_cloud` | 最高 10 Hz | 仅调试时启用 |
+
+三个高频话题均使用 best effort，深度 1。原有 `/odom`、`/anchor_pose` 和动态 TF 保持校正频率。重置时停止发布躯干位姿，重新初始化后恢复。只对锚点与雷达 IMU 刚性连接的机型启用传播。两节点共用固定时间偏移，禁止动态时间同步。默认校正外推上限 250 ms，IMU 断档超过 30 ms 等待新的有效校正。回放时间回退时重启节点。
+
+`header.stamp` 是位姿时间，`measurement_stamp` 保留点云时间。前者早于后者或相差超过 250 ms 时跳过。策略仍以点云时间判断地图新鲜度。比较采样频率可给高程启动命令传 `max_sample_rate_hz:=200.0`。恢复旧流程时定位传 `enable_imu_propagation:=false`，高程同时传 `sampling_mode:=on_scan`。仅关闭传播会让默认高程节点一直等位姿。
+
+### 开环录包
+
+使用 G1 本机 Livox 配置，按上文启动传感器、只读广播、定位、高程。每个终端先加载真机环境。开始录制后保留静止段和动态段，避免中途重置。Ctrl+C 结束后等写盘完成。
+
+```zsh
+cd ~/deploy_ws
+source src/legged_ros2/scripts/real/env_unitree.sh
+bash src/legged_ros2/scripts/real/record_open_loop.sh
+```
+
+脚本只订阅 18 个话题，`--topics` 可列出清单。批次目录为 `work_dirs/open_loop/g1/<时间>/`，含 SQLite 录包 `bag/`、安装目录下的默认 YAML/JSON 快照、版本和工作区状态。额外的 launch 覆盖值需单独记录。
 
 ## 标定
 

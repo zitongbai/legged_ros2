@@ -35,11 +35,20 @@ def localization(context):
         raise ValueError(f'{path}: missing fast_lio_config')
     config = Path(filename).expanduser()
     if not config.is_absolute() and len(config.parts) == 1:
-        config = Path(get_package_share_directory('fast_lio')) / 'config' / config
+        local = path.parent / config
+        config = (local if local.is_file() else
+                  Path(get_package_share_directory('fast_lio')) / 'config' / config)
     if not config.is_file():
         raise FileNotFoundError(f'Missing FAST-LIO config: {config}')
     blind = ParameterValue(LaunchConfiguration('preprocess_blind'), value_type=float)
-    return [
+    enabled = cfg.get('enable_imu_propagation', False)
+    setting = LaunchConfiguration('enable_imu_propagation', default='auto').perform(context)
+    if setting != 'auto':
+        enabled = setting == 'true'
+    if not isinstance(enabled, bool):
+        raise ValueError('enable_imu_propagation must be boolean')
+    bridge['enable_imu_propagation'] = enabled
+    nodes = [
         Node(package='fast_lio', executable='fastlio_mapping',
              parameters=[str(config), {**inputs, 'mapping.extrinsic_est_en': False,
                                        'pcd_save.pcd_save_en': False,
@@ -47,6 +56,10 @@ def localization(context):
                                        'publish.scan_bodyframe_pub_en': True}]),
         Node(package='legged_mapping', executable='robot_odom_bridge_node', parameters=[bridge]),
     ]
+    if enabled:
+        nodes.append(Node(package='fast_lio', executable='imu_propagator_node',
+                          parameters=[str(config), inputs]))
+    return nodes
 
 
 def generate_launch_description():
@@ -54,6 +67,8 @@ def generate_launch_description():
         DeclareLaunchArgument('config_file', description='Localization YAML path'),
         DeclareLaunchArgument('sensors', description='Sensor profile YAML path'),
         DeclareLaunchArgument('auto_init_on_startup', default_value='auto'),
+        DeclareLaunchArgument('enable_imu_propagation', default_value='auto',
+                              choices=['auto', 'true', 'false']),
         DeclareLaunchArgument('fast_lio_config', default_value=''),
         DeclareLaunchArgument('preprocess_blind', default_value='0.5'),
         OpaqueFunction(function=localization),

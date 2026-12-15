@@ -1,6 +1,7 @@
 """Bridge FAST-LIO's IMU pose to the articulated robot root."""
 
 from collections import deque
+from threading import Lock
 
 from geometry_msgs.msg import PoseStamped, TransformStamped
 from legged_mapping.ground_frame import ground_transform, Velocity
@@ -8,9 +9,10 @@ from legged_mapping.stamped_tf import matrix, set_pose, StampedTF, timestamp, xy
 from nav_msgs.msg import Odometry
 import numpy as np
 import rclpy
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import QoSProfile, qos_profile_sensor_data, ReliabilityPolicy
 from sensor_msgs.msg import Imu
 from std_srvs.srv import Trigger
 from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster, TransformException
@@ -83,12 +85,42 @@ class RobotOdomBridge(Node):
         self.create_subscription(
             Odometry, param('fast_lio_odom_topic', '/Odometry'), self.odometry, 10)
 
+        self.pose_lock = Lock()
+        self.propagate = param('enable_imu_propagation', False)
+        if self.propagate:
+            qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
+            self.propagated_pub = self.create_publisher(
+                PoseStamped, param('propagated_pose_topic', '/anchor_pose_propagated'), qos)
+            self.create_subscription(
+                Odometry, param('imu_odom_topic', '/fast_lio/imu_odometry'), self.propagated,
+                qos, callback_group=MutuallyExclusiveCallbackGroup())
+
+    def propagated(self, msg):
+        if msg.header.frame_id != self.camera or msg.child_frame_id != self.lidar_body:
+            return
+        t = timestamp_ns(msg)
+        with self.pose_lock:
+            if self.odom_camera is None or t <= self.last_pose_ns:
+                return
+            try:
+                sensor = matrix(msg.pose.pose.position, msg.pose.pose.orientation)
+            except ValueError:
+                return
+            anchor = self.odom_camera @ sensor @ self.sensor_anchor
+            out = PoseStamped()
+            out.header.stamp = msg.header.stamp
+            out.header.frame_id = self.odom
+            set_pose(out.pose.position, out.pose.orientation, anchor)
+            self.propagated_pub.publish(out)
+            self.last_pose_ns = t
+
     def reset(self, request, response):
         if self.pending is not None:
             response.message = 'Map reset pending'
             return response
         self.velocity.clear()
-        self.odom_camera = None
+        with self.pose_lock:
+            self.odom_camera = None
         self.samples.clear()
         self.enabled = True
         if self.clear_map.service_is_ready():
@@ -135,8 +167,15 @@ class RobotOdomBridge(Node):
             points = np.array(foot['contact_points'])
             contacts.extend(points @ root_foot[:3, :3].T + root_foot[:3, 3])
             radii.extend([foot['radius']] * len(points))
-        self.odom_camera = ground_transform(
-            camera_sensor, root_sensor, gravity, contacts, radii)
+        if self.propagate:
+            static = self.tf.buffer.lookup_transform(self.sensor, self.anchor, rclpy.time.Time())
+            if timestamp_ns(static) != 0:
+                raise ValueError('Propagation requires a rigid anchor to sensor transform')
+            self.sensor_anchor = matrix(static.transform.translation, static.transform.rotation)
+        with self.pose_lock:
+            self.last_pose_ns = stamp.nanoseconds
+            self.odom_camera = ground_transform(
+                camera_sensor, root_sensor, gravity, contacts, radii)
         self.static.sendTransform(transform(
             self.odom, self.camera, stamp.to_msg(), self.odom_camera))
         self.samples.clear()
@@ -185,7 +224,7 @@ def timestamp_ns(msg):
 def main():
     rclpy.init()
     node = RobotOdomBridge()
-    executor = MultiThreadedExecutor(num_threads=2)
+    executor = MultiThreadedExecutor(num_threads=3)
     executor.add_node(node)
     try:
         executor.spin()
