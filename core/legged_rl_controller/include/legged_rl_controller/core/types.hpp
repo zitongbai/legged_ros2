@@ -35,6 +35,10 @@ struct ExternalInput
   Eigen::Quaternionf root_quat_w{Eigen::Quaternionf::Identity()};
   Eigen::Vector3f root_lin_vel_b{Eigen::Vector3f::Zero()};
 
+  bool has_goal = false;
+  Eigen::Vector3f goal_pos_w{Eigen::Vector3f::Zero()};
+  Eigen::Quaternionf goal_quat_w{Eigen::Quaternionf::Identity()};
+
   bool has_anchor_pose = false;
   double anchor_pose_age_s = -1.0;
   Eigen::Vector3f anchor_pos_w{Eigen::Vector3f::Zero()};

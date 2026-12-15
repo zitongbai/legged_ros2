@@ -48,9 +48,13 @@ def make_nodes(context):
         'enable_lowlevel_write': write, 'lidar_extrinsics_file': str(calibration.absolute()),
     })
     description = {'robot_description': ParameterValue(model.toxml(), value_type=str)}
+    source = LaunchConfiguration('goal_source', default='pose').perform(context)
+    control = description.copy()
+    if mode == 'rl':
+        control['goal_source'] = source
     nodes = [
         Node(package='controller_manager', executable='ros2_control_node',
-             parameters=[description, *map(str, configs)], output='screen',
+             parameters=[control, *map(str, configs)], output='screen',
              remappings=[('~/robot_description', '/robot_description')]),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[description, {'publish_frequency': 100.0}]),
@@ -60,6 +64,10 @@ def make_nodes(context):
         Node(package='rqt_controller_manager', executable='rqt_controller_manager',
              condition=IfCondition(LaunchConfiguration('use_rqt_cm'))),
     ]
+    if mode == 'rl' and source == 'cmd_vel':
+        profile = directory.parent / 'goal_teleop.yaml'
+        nodes.append(Node(package='legged_teleop', executable='velocity_to_goal_node',
+                          parameters=[str(profile)] if profile.exists() else []))
     if mode != 'broadcasters_only' and IfCondition(
             LaunchConfiguration('enable_teleop', default='true')).evaluate(context):
         with Path(LaunchConfiguration('teleop_file').perform(context)).open() as stream:
@@ -83,6 +91,7 @@ def make_nodes(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('mode', choices=list(CONFIG_FILES)),
+        DeclareLaunchArgument('goal_source', default_value='pose', choices=['pose', 'cmd_vel']),
         DeclareLaunchArgument('model_file'),
         DeclareLaunchArgument('controllers_dir'),
         DeclareLaunchArgument('joy_bridge'),

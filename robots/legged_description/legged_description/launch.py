@@ -47,6 +47,9 @@ def bringup(package, mode):
                                   choices=['true', 'false']),
             DeclareLaunchArgument('enable_teleop', default_value='true'),
         ])
+    if mode == 'rl':
+        args.append(DeclareLaunchArgument('goal_source', default_value='pose',
+                                          choices=['pose', 'cmd_vel']))
     # Keep fixed mode, controller paths and hardware internals out of --show-args.
     hardware = include(
         'legged_unitree_hardware', 'bringup', mode=mode,

@@ -84,7 +84,24 @@ Visualization Manager:
       Axis: Z
       Style: Points
       Size (Pixels): 1
+    - Class: rviz_default_plugins/Pose
+      Name: Fixed goal
+      Enabled: true
+      Topic:
+        Value: /goal_pose
+      Shape: Arrow
+      Color: 255; 155; 35
+    - Class: rviz_default_plugins/Pose
+      Name: Teleop goal
+      Enabled: false
+      Topic:
+        Value: /teleop/goal_pose
+        Reliability Policy: Best Effort
+      Shape: Arrow
   Tools:
+    - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Value: /goal_pose
     - Class: rviz_default_plugins/Interact
     - Class: rviz_default_plugins/MoveCamera
     - Class: rviz_default_plugins/Select

@@ -12,4 +12,4 @@ rl_controller:
     cmd_vel_topic: "cmd_vel"
     height_scan_topic: "height_scan"
     odom_topic: "odom"
-    anchor_pose_topic: "anchor_pose"
+    anchor_pose_topic: "anchor_pose_propagated"

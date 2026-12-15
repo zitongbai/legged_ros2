@@ -55,3 +55,24 @@ TEST(Spec, ScanGeometry) {
   std::filesystem::remove(path);
 }
 }
+
+namespace legged::core
+{
+TEST(Spec, GoalDistanceAndHistory) {
+  std::ifstream stream(std::filesystem::path(FIXTURES) / "gated.yaml");
+  std::string text((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+  const auto path = std::filesystem::current_path() / "goal.yaml";
+  text.replace(
+    text.find("joint_pos}", text.find("terms:")), 10,
+    "goal_xy_heading, history: 5, params: {max_distance: 2.0}}");
+  std::ofstream(path) << text;
+  const auto spec = load_spec(path);
+  EXPECT_TRUE(spec.need_goal && spec.need_anchor && !spec.need_velocity);
+  EXPECT_EQ(spec.inputs.at(0).shape, (Shape{1, 20}));
+  EXPECT_FLOAT_EQ(spec.goal_distance, 2);
+  text.replace(text.find("2.0}"), 3, "0.0");
+  std::ofstream(path) << text;
+  EXPECT_THROW(load_spec(path), std::invalid_argument);
+  std::filesystem::remove(path);
+}
+}

@@ -28,3 +28,34 @@ TEST(Assembly, VariableVelocityAndLayouts) {
   }
 }
 }
+
+namespace legged::core
+{
+TEST(Assembly, GoalUsesAnchorYawAndRadialClip) {
+  PolicySpec spec;
+  spec.goal_distance = 2;
+  InputSpec group{};
+  group.frame_major = false;
+  group.kind = InputSpec::Kind::Vector;
+  group.shape = {1, 8};
+  group.terms.push_back({Term::Goal, 4, 2, {1, 1, 1, 1}});
+  spec.inputs.push_back(group);
+  ObservationAssembler assembler(spec);
+  RobotState s;
+  ExternalInput e;
+  e.anchor_pos_w = Eigen::Vector3f(10, 1, 9);
+  e.anchor_quat_w = Eigen::AngleAxisf(1.57079633f, Eigen::Vector3f::UnitZ()) *
+    Eigen::AngleAxisf(0.4f, Eigen::Vector3f::UnitY());
+  e.goal_pos_w = Eigen::Vector3f(7, 5, -1);
+  auto sample = [&]() {
+      return assembler.assemble({s, e, s.joint_pos, {}, false})[0];
+    };
+  sample();
+  e.anchor_pos_w = e.goal_pos_w;
+  const auto values = sample();
+  const float expected[] = {1.6f, 1.2f, -1, 0, 0, 0, -1, 0};
+  for (int i = 0; i < 8; ++i) {
+    EXPECT_NEAR(values[i], expected[i], 1e-5);
+  }
+}
+}

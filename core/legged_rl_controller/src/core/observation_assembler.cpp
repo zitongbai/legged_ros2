@@ -34,6 +34,18 @@ void ObservationAssembler::gather(Term type, const ObservationContext & ctx, flo
         dst[i] = robot.joint_pos[i] - spec_.defaults[i];
       }
       break;
+    case Term::Goal: {
+        const auto inverse = yaw_quat(ext.anchor_quat_w).conjugate();
+        const Vec3 delta = inverse * (ext.goal_pos_w - ext.anchor_pos_w);
+        const float distance = std::hypot(delta.x(), delta.y());
+        const float scale = distance > spec_.goal_distance ? spec_.goal_distance / distance : 1.f;
+        const Vec3 heading = (inverse * yaw_quat(ext.goal_quat_w)) * Vec3::UnitX();
+        dst[0] = delta.x() * scale;
+        dst[1] = delta.y() * scale;
+        dst[2] = heading.y();
+        dst[3] = heading.x();
+        break;
+      }
     case Term::Velocity:
       for (size_t i = 0; i < 3; ++i) {
         auto range = spec_.ranges[i];

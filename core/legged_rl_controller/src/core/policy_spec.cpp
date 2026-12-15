@@ -71,6 +71,7 @@ void read_terms(const Node & input, PolicySpec & s, InputSpec & group)
     {"velocity_command", {Term::Velocity, 3}}, {"joint_pos", {Term::Position, n}},
     {"joint_pos_rel", {Term::RelativePosition, n}}, {"joint_vel", {Term::Speed, n}},
     {"last_action", {Term::Action, n}}, {"motion_command", {Term::Motion, 2 * n * k}},
+    {"goal_xy_heading", {Term::Goal, 4}},
     {"motion_anchor_pos_b", {Term::AnchorPosition, 3 * k}},
     {"motion_anchor_ori_b", {Term::AnchorOrientation, 6 * k}}
   };
@@ -113,7 +114,17 @@ void read_terms(const Node & input, PolicySpec & s, InputSpec & group)
         "Conflicting velocity command parameters");
       s.need_velocity = true;
     }
-    require(term.type == Term::Velocity || !node["params"], "Unexpected parameters for " + key);
+    if (term.type == Term::Goal) {
+      const auto params = node["params"];
+      keys(params, {"max_distance"});
+      const float distance = positive(params["max_distance"].as<float>());
+      require(!s.need_goal || distance == s.goal_distance, "Conflicting goal distances");
+      s.need_goal = s.need_anchor = true;
+      s.goal_distance = distance;
+    }
+    require(
+      term.type == Term::Velocity || term.type == Term::Goal || !node["params"],
+      "Unexpected parameters for " + key);
     if (term.type == Term::Linear) {s.need_odom = true;}
     if (term.type == Term::AnchorPosition || term.type == Term::AnchorOrientation) {
       if (s.root == s.anchor) {s.need_odom = true;} else {s.need_anchor = true;}

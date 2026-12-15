@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <std_msgs/msg/empty.hpp>
 #include <vector>
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
 #include <realtime_tools/realtime_buffer.hpp>
@@ -14,6 +15,7 @@ public:
   InputSubscribers(
     const rclcpp_lifecycle::LifecycleNode::SharedPtr & node,
     const core::PolicySpec & spec);
+  void activate();
   // The scan view remains valid until the next collect() on the control thread.
   core::ExternalInput collect(int64_t activation_ns);
 
@@ -40,6 +42,14 @@ private:
   rclcpp::Clock::SharedPtr clock_;
   std::shared_ptr<Buffer<Motion>> velocity_, odom_, anchor_;
   std::shared_ptr<Buffer<Scan>> scan_;
+  std::shared_ptr<Buffer<Motion>> goal_;
+  std::shared_ptr<Buffer<int64_t>> cancel_, reset_;
+  rclcpp_lifecycle::LifecyclePublisher<std_msgs::msg::Empty>::SharedPtr reset_teleop_;
+  std::string goal_frame_;
+  double timeout_ = 0;
+  int64_t hold_since_ = -1;
+  Eigen::Vector3f hold_position_{Eigen::Vector3f::Zero()};
+  Eigen::Quaternionf hold_rotation_{Eigen::Quaternionf::Identity()};
   std::vector<rclcpp::SubscriptionBase::SharedPtr> subscriptions_;
 };
 }

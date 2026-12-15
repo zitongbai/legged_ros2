@@ -2,13 +2,14 @@
 <package format="3">
   <name>legged_teleop</name>
   <version>0.1.0</version>
-  <description>Keyboard and joystick commands for legged robots.</description>
+  <description>Keyboard, joystick and planar goal commands for legged robots.</description>
   <maintainer email="zitongbai@outlook.com">xiaobaige</maintainer>
   <license>MIT</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_cmake_python</buildtool_depend>
   <depend>legged_ros2_control</depend>
   <depend>rclcpp</depend>
+  <exec_depend>std_msgs</exec_depend>
   <test_depend>ament_cmake_pytest</test_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>

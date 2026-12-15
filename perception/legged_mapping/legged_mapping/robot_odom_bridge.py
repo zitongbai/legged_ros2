@@ -14,6 +14,7 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, qos_profile_sensor_data, ReliabilityPolicy
 from sensor_msgs.msg import Imu
+from std_msgs.msg import Empty
 from std_srvs.srv import Trigger
 from tf2_ros import StaticTransformBroadcaster, TransformBroadcaster, TransformException
 import yaml
@@ -74,6 +75,7 @@ class RobotOdomBridge(Node):
         self.pending = None
         self.clear_map = self.create_client(
             Trigger, param('clear_map_service', '/legged_elevation/clear_map'))
+        self.reset_pub = self.create_publisher(Empty, '~/odom_reset', 1)
         self.create_service(Trigger, '~/reset_odom', self.reset)
         self.odom_pub = self.create_publisher(Odometry, param('odom_topic', '/odom'), 10)
         self.anchor_pub = self.create_publisher(
@@ -118,6 +120,7 @@ class RobotOdomBridge(Node):
         if self.pending is not None:
             response.message = 'Map reset pending'
             return response
+        self.reset_pub.publish(Empty())
         self.velocity.clear()
         with self.pose_lock:
             self.odom_camera = None

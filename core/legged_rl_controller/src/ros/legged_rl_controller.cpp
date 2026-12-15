@@ -26,6 +26,11 @@ CallbackReturn LeggedRLController::on_init()
   auto_declare<std::string>("height_scan_topic", "height_scan");
   auto_declare<std::string>("odom_topic", "odom");
   auto_declare<std::string>("anchor_pose_topic", "anchor_pose");
+  auto_declare<std::string>("goal_source", "pose");
+  auto_declare<std::string>("goal_frame", "odom");
+  auto_declare<std::string>("goal_pose_topic", "goal_pose");
+  auto_declare<std::string>("teleop_goal_topic", "teleop/goal_pose");
+  auto_declare<double>("goal_timeout_s", 0.5);
   auto_declare<std::string>("diagnostics_topic", "~/diagnostics");
   return LeggedController::on_init();
 }
@@ -79,6 +84,7 @@ CallbackReturn LeggedRLController::on_activate(const State & previous)
   if (result != CallbackReturn::SUCCESS) {return result;}
   policy_->reset();
   activation_ns_ = get_node()->now().nanoseconds();
+  inputs_->activate();
   publisher_->on_activate();
   return result;
 }

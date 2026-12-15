@@ -102,3 +102,74 @@ TEST(Subscriber, ValidateFramesAndRefresh) {
   rclcpp::shutdown();
 }
 }
+
+namespace legged
+{
+TEST(Subscriber, GoalLifecycle) {
+  using Pose = geometry_msgs::msg::PoseStamped;
+  using Empty = std_msgs::msg::Empty;
+  rclcpp::init(0, nullptr);
+  auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("goal_test");
+  node->declare_parameter("anchor_pose_topic", "~/anchor");
+  node->declare_parameter("goal_frame", "odom");
+  node->declare_parameter("goal_source", "pose");
+  node->declare_parameter("goal_pose_topic", "~/fixed");
+  node->declare_parameter("teleop_goal_topic", "~/stream");
+  node->declare_parameter("goal_timeout_s", 0.5);
+  core::PolicySpec spec;
+  spec.need_anchor = spec.need_goal = true;
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node->get_node_base_interface());
+  auto anchor = node->create_publisher<Pose>("~/anchor", 1);
+  auto fixed = node->create_publisher<Pose>("~/fixed", 1);
+  auto stream = node->create_publisher<Pose>("~/stream", 1);
+  auto cancel = node->create_publisher<Empty>("~/cancel_goal", 1);
+  auto reset = node->create_publisher<Empty>("robot_odom_bridge/odom_reset", 1);
+  anchor->on_activate();
+  fixed->on_activate();
+  stream->on_activate();
+  cancel->on_activate();
+  reset->on_activate();
+  InputSubscribers inputs(node, spec);
+  node->set_parameter(rclcpp::Parameter("goal_source", "cmd_vel"));
+  InputSubscribers remote(node, spec);
+  auto send = [&](auto & pub, const auto & msg) {
+      for (int i = 0; i < 50 && !pub->get_subscription_count(); ++i) {
+        executor.spin_once(std::chrono::milliseconds(5));
+      }
+      pub->publish(msg);
+      executor.spin_once(std::chrono::milliseconds(100));
+      executor.spin_all(std::chrono::milliseconds(10));
+    };
+  Pose msg;
+  msg.header.frame_id = "odom";
+  msg.header.stamp = node->now();
+  msg.pose.orientation.w = 1;
+  msg.pose.position.x = 3;
+  send(anchor, msg);
+  EXPECT_FLOAT_EQ(inputs.collect(0).goal_pos_w.x(), 3);
+  msg.pose.position.x = 4;
+  send(anchor, msg);
+  EXPECT_FLOAT_EQ(inputs.collect(0).goal_pos_w.x(), 3);
+  msg.pose.position.x = 7;
+  msg.header.stamp = node->now() - rclcpp::Duration::from_seconds(1);
+  send(fixed, msg);
+  EXPECT_TRUE(inputs.collect(0).has_goal);
+  EXPECT_FLOAT_EQ(inputs.collect(0).goal_pos_w.x(), 7);
+  send(stream, msg);
+  EXPECT_FALSE(remote.collect(0).has_goal);
+  msg.header.stamp = node->now();
+  send(stream, msg);
+  EXPECT_TRUE(remote.collect(0).has_goal);
+  EXPECT_FLOAT_EQ(remote.collect(node->now().nanoseconds()).goal_pos_w.x(), 4);
+  send(cancel, Empty{});
+  EXPECT_FLOAT_EQ(inputs.collect(0).goal_pos_w.x(), 4);
+  msg.header.frame_id = "map";
+  msg.header.stamp = node->now();
+  send(fixed, msg);
+  EXPECT_FALSE(inputs.collect(0).has_goal);
+  send(reset, Empty{});
+  EXPECT_FALSE(inputs.collect(0).has_anchor_pose);
+  rclcpp::shutdown();
+}
+}

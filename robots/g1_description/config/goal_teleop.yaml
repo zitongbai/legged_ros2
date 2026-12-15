@@ -1,0 +1,8 @@
+velocity_to_goal:
+  ros__parameters:
+    goal_frame: odom
+    anchor_timeout_s: 0.2
+    linear_lookahead_s: 2.0
+    angular_lookahead_s: 1.5
+    max_goal_distance: 1.5
+    max_goal_yaw: 1.0

@@ -15,7 +15,7 @@ constexpr float limit = std::numeric_limits<float>::max();
 enum class Term
 {
   Angular, Linear, Gravity, Orientation, Velocity, Position, RelativePosition, Speed,
-  Action, Motion, AnchorPosition, AnchorOrientation
+  Action, Goal, Motion, AnchorPosition, AnchorOrientation
 };
 struct TermSpec
 {
@@ -61,6 +61,8 @@ struct PolicySpec
   std::vector<double> lookahead;
   ScanSpec scan;
   bool has_gate = false, need_odom = false, need_anchor = false, need_velocity = false;
+  bool need_goal = false;
+  float goal_distance = 0;
   double velocity_timeout = 0.5, odom_timeout = 0.2, anchor_timeout = 0.2;
   std::array<Range, 3> ranges{};
 };

@@ -71,6 +71,9 @@ const char * Policy::check(const RobotState & s, const ExternalInput & e) const
   if (spec_.need_anchor &&
     (!e.has_anchor_pose || !fresh(e.anchor_pose_age_s, spec_.anchor_timeout) ||
     !valid(e.anchor_quat_w) || !e.anchor_pos_w.allFinite())) {return "invalid_anchor";}
+  if (spec_.need_goal && (!e.has_goal || !e.goal_pos_w.allFinite() || !valid(e.goal_quat_w))) {
+    return "invalid_goal";
+  }
   if (spec_.scan.nx) {
     if (!e.has_height_scan || !fresh(e.height_scan_age_s, spec_.scan.timeout)) {
       return "scan_timeout";

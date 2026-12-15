@@ -72,6 +72,19 @@ def test_view_robot(plan, package):
     assert ElementTree.fromstring(nodes[0][1][0]['robot_description']).tag == 'robot'
 
 
+def test_goal_source(plan):
+    fixed = dict(plan('g1_description', 'bringup_rl'))
+    assert fixed['ros2_control_node'][0]['goal_source'] == 'pose'
+    assert 'velocity_to_goal_node' not in fixed
+    stream = dict(plan('g1_description', 'bringup_rl', goal_source='cmd_vel',
+                       enable_teleop='false'))
+    assert stream['ros2_control_node'][0]['goal_source'] == 'cmd_vel'
+    assert 'joystick_teleop_node' not in stream
+    profile, = stream['velocity_to_goal_node']
+    assert profile == share('g1_description') / 'config/goal_teleop.yaml'
+    plan('g1_description', 'bringup_rl', goal_source='both', reject=True)
+
+
 def test_keyboard_launch(plan, package, tmp_path):
     entry = 'keyboard_teleop'
     (executable, params), = plan(package, entry)
