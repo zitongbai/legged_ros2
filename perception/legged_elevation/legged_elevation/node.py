@@ -10,7 +10,7 @@ from rclpy.parameter import Parameter
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py import point_cloud2
-from std_msgs.msg import Header
+from std_msgs.msg import Float32, Header
 from std_srvs.srv import Trigger
 from tf2_ros import TransformException
 
@@ -64,6 +64,7 @@ class ElevationNode(Node):
         self.tf = StampedTF(self)
         self.publisher = self.create_publisher(
             HeightScan, param('output_topic', '/height_scan'), 1)
+        self.valid_ratio_pub = self.create_publisher(Float32, '~/valid_ratio', 1)
         self.debug = None
         if param('publish_debug_cloud', False):
             self.debug = self.create_publisher(PointCloud2, '~/debug_cloud', 1)
@@ -100,6 +101,9 @@ class ElevationNode(Node):
         self.pending = self.tf.buffer.wait_for_transform_async(self.odom, self.sensor, stamp)
         self.pending.add_done_callback(lambda future: self.fuse(future, stamp, msg))
 
+    def publish_valid_ratio(self, ratio):
+        self.valid_ratio_pub.publish(Float32(data=ratio))
+
     def fuse(self, future, stamp, msg):
         if future.cancelled() or future is not self.pending:
             return
@@ -120,7 +124,8 @@ class ElevationNode(Node):
                 raise ValueError('No points fused inside the map')
             data = self.sampler.sample(
                 self.grid.layer('inpaint'), self.grid.map.center_cpu[:2],
-                self.grid.resolution, anchor, valid=self.grid.layer('is_valid'))
+                self.grid.resolution, anchor, valid=self.grid.layer('is_valid'),
+                report_valid_ratio=self.publish_valid_ratio)
         except (TransformException, ValueError) as exc:
             self.get_logger().warning(f'Dropped scan: {exc}', throttle_duration_sec=2.)
             return

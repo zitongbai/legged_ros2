@@ -6,7 +6,7 @@ Visualization Manager:
   Enabled: true
   Global Options:
     Background Color: 27; 34; 44
-    Fixed Frame: camera_init
+    Fixed Frame: odom
     Frame Rate: 30
   Displays:
     - Class: rviz_default_plugins/Grid
@@ -24,7 +24,9 @@ Visualization Manager:
     - Class: rviz_default_plugins/RobotModel
       Name: Robot
       Enabled: true
-      Alpha: 0.8
+      Visual Enabled: true
+      Collision Enabled: false
+      Alpha: 1
       Description Source: Topic
       Description Topic:
         Value: /robot_description
@@ -46,13 +48,13 @@ Visualization Manager:
       Name: Registered scans
       Enabled: true
       Topic:
-        Value: /cloud_registered
+        Value: /cloud_registered_body
         Reliability Policy: Best Effort
       Color Transformer: AxisColor
       Axis: Z
       Style: Points
       Size (Pixels): 2
-      Decay Time: 3
+      Decay Time: 10
     - Class: rviz_default_plugins/Path
       Name: FAST-LIO path
       Enabled: true
@@ -89,7 +91,11 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 9
+      Distance: 5
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0.75
       Pitch: 0.65
       Yaw: 2.35
       Target Frame: <Fixed Frame>

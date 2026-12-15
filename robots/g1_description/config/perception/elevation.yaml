@@ -3,7 +3,7 @@ legged_elevation:
     frame_id: torso_link
     alignment: yaw
     size_xy: [3.2, 2.0]
-    center_offset_xy: [0.0, 0.0]
+    center_offset_xy: [1.0, 0.0]  # Evolution, metres along torso yaw
     resolution: 0.1
     max_invalid_ratio: 0.30
     map_resolution: 0.05

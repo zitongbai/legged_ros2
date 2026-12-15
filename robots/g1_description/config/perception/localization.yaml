@@ -1,7 +1,7 @@
 fast_lio_config: mid360.yaml
 root_frame: pelvis
 anchor_frame: torso_link
-auto_init_on_startup: false
+auto_init_on_startup: true
 feet:
   - frame: left_ankle_roll_link
     contact_points: &sole [[-0.05, 0.025, -0.03], [-0.05, -0.025, -0.03], [0.12, 0.030, -0.03], [0.12, -0.030, -0.03]]

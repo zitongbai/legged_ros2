@@ -36,7 +36,7 @@ class HeightScanSampler:
         return (pose[0, 3] + c * self.x - s * self.y,
                 pose[1, 3] + s * self.x + c * self.y)
 
-    def sample(self, height, center_xy, spacing, pose, valid=None):
+    def sample(self, height, center_xy, spacing, pose, valid=None, *, report_valid_ratio=None):
         """Sample ascending [y,x] cell centers, with absolute world Z values."""
         x, y = self.coordinates(pose)
         rows = (y - center_xy[1]) / spacing + (height.shape[0] - 1) / 2
@@ -54,6 +54,8 @@ class HeightScanSampler:
             ratio = float((invalid | ~observed).mean())
         else:
             ratio = float(invalid.mean())
+        if report_valid_ratio is not None:
+            report_valid_ratio(1.0 - ratio)
         if ratio > self.max_invalid_ratio:
             raise ValueError(f'Invalid height fraction {ratio:.1%}')
         if invalid.any():

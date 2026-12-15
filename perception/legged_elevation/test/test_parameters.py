@@ -44,8 +44,37 @@ def test_custom_configuration(backend):
     try:
         backend.assert_called_once_with(.04, 6., False)
         assert node.publisher.topic_name == '/custom_scan'
+        assert node.valid_ratio_pub.topic_name == '/legged_elevation/valid_ratio'
         assert node.boxes.shape == (0, 2, 3)
         cloud = create_cloud_xyz32(Header(), [[0., 0., 0.], [np.nan, 0., 1.]])
         np.testing.assert_equal(filter_points(cloud, None, node.boxes), [[0., 0., 0.]])
+    finally:
+        node.destroy_node()
+
+
+@pytest.mark.parametrize('observed_rows, accepted', [(14, False), (15, True)])
+def test_coverage_before_rejection(backend, observed_rows, accepted):
+    rclpy.init(args=['--ros-args', '-p', 'frame_id:=scan', '-p', 'body_frame:=mount',
+                     '-p', 'center_offset_xy:=[1.0, 0.0]'])
+    node = ElevationNode()
+    try:
+        node.tf.lookup = Mock(return_value=np.eye(4))
+        node.publisher = Mock()
+        node.valid_ratio_pub = Mock()
+        grid = node.grid
+        grid.resolution = .1
+        grid.map.center_cpu = np.array([1., 0., 0.])
+        grid.map.new_map = np.ones((3, 3, 3))
+        valid = np.zeros((21, 33))
+        valid[:observed_rows] = 1.
+        grid.layer.side_effect = {'inpaint': np.ones_like(valid), 'is_valid': valid}.__getitem__
+        node.pending = Mock()
+        node.pending.cancelled.return_value = False
+        node.fuse(node.pending, None, create_cloud_xyz32(Header(), [[0., 0., 0.]]))
+        node.valid_ratio_pub.publish.assert_called_once()
+        assert node.valid_ratio_pub.publish.call_args.args[0].data == pytest.approx(observed_rows / 21)
+        assert node.publisher.publish.call_count == int(accepted)
+        if accepted:
+            assert node.publisher.publish.call_args.args[0].offset_x == 1.
     finally:
         node.destroy_node()
