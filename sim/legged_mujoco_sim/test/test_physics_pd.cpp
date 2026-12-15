@@ -4,7 +4,7 @@
 #include <limits>
 #include <stdexcept>
 #include <cstdio>
-#include "legged_mujoco_sim/physics_engine.hpp"
+#include "legged_mujoco_sim/core/physics_engine.hpp"
 
 namespace legged::sim
 {
@@ -47,7 +47,7 @@ protected:
     cfg.stiffness = 100;
     cfg.height = 1.2;
     cfg.joints = {"a", "b"};
-    cmd.header.stamp.sec = 1;
+    cmd.stamp_ns = t;
     cmd.joint_names = {"b", "a"};
     cmd.position = {0.5, -2};
     cmd.velocity = {1, 0};
@@ -112,22 +112,18 @@ TEST_F(Physics, ResetAndElasticBand)
   EXPECT_DOUBLE_EQ(engine.data()->ctrl[0], 0);
 }
 
-TEST_F(Physics, HeldImuUsesSiteFrameAndRosQuaternion)
+TEST_F(Physics, HeldImuUsesSiteFrameAndNativeQuaternion)
 {
-  cfg.imus = {{"primary", "imu_frame", "attitude", "gyro", "acc", ""}};
+  cfg.imus = {{"primary", "imu_frame", "attitude", "gyro", "acc"}};
   PhysicsEngine engine(cfg);
   State state;
-  Pose pose;
-  state.header.stamp.sec = 42;
-  engine.observe(state, pose);
+  engine.observe(state);
   ASSERT_EQ(state.imus.size(), 1u);
   const auto & imu = state.imus[0];
-  EXPECT_EQ(imu.header.frame_id, "imu_frame");
-  EXPECT_EQ(imu.header.stamp.sec, 42);
-  EXPECT_NEAR(imu.orientation.x, std::sqrt(0.5), 1e-8);
-  EXPECT_NEAR(imu.orientation.w, std::sqrt(0.5), 1e-8);
-  EXPECT_NEAR(imu.linear_acceleration.y, 9.81, 1e-8);
-  EXPECT_NEAR(imu.linear_acceleration.z, 0, 1e-8);
+  EXPECT_NEAR(imu.orientation[1], std::sqrt(0.5), 1e-8);
+  EXPECT_NEAR(imu.orientation[0], std::sqrt(0.5), 1e-8);
+  EXPECT_NEAR(imu.linear_acceleration[1], 9.81, 1e-8);
+  EXPECT_NEAR(imu.linear_acceleration[2], 0, 1e-8);
   cfg.imus[0].acc = "wrong";
   EXPECT_THROW(PhysicsEngine{cfg}, std::invalid_argument);
 }

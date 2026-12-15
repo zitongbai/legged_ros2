@@ -1,4 +1,4 @@
-#include "legged_mujoco_sim/physics_engine.hpp"
+#include "legged_mujoco_sim/core/physics_engine.hpp"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -49,12 +49,14 @@ int id(const mjModel * m, mjtObj type, const std::string & name)
   return value;
 }
 
-void orientation(geometry_msgs::msg::Quaternion & q, const mjtNum * wxyz)
+void body(const mjModel * model, const mjData * data, int index, BodyState & out)
 {
-  q.w = wxyz[0];
-  q.x = wxyz[1];
-  q.y = wxyz[2];
-  q.z = wxyz[3];
+  mju_copy3(out.position.data(), data->xpos + 3 * index);
+  mju_copy4(out.orientation.data(), data->xquat + 4 * index);
+  mjtNum velocity[6];
+  mj_objectVelocity(model, data, mjOBJ_XBODY, index, velocity, 1);
+  mju_copy3(out.angular_velocity.data(), velocity);
+  mju_copy3(out.linear_velocity.data(), velocity + 3);
 }
 }
 
@@ -65,7 +67,7 @@ PhysicsEngine::PhysicsEngine(const SimConfig & cfg)
   m->opt.timestep = cfg.dt;
   if (cfg.speculative) {m->opt.enableflags |= mjENBL_SPECULATIVE;}
   root_ = id(m, mjOBJ_BODY, cfg.root);
-  id(m, mjOBJ_BODY, cfg.anchor);
+  anchor_ = id(m, mjOBJ_BODY, cfg.anchor);
   key_ = cfg.keyframe.empty() ? -1 : id(m, mjOBJ_KEY, cfg.keyframe);
   band_id_ = cfg.band_body.empty() ? -1 : id(m, mjOBJ_BODY, cfg.band_body);
   std::unordered_set<std::string> names;
@@ -133,6 +135,7 @@ PhysicsEngine::PhysicsEngine(const SimConfig & cfg)
 
 void PhysicsEngine::reset()
 {
+  ++generation_;
   held = true;
   band = cfg_.band;
   stamp_ = 0;
@@ -147,9 +150,8 @@ bool PhysicsEngine::command(const Command & msg, int64_t now)
 {
   stamp_ = 0;
   const auto n = motors_.size();
-  const auto & t = msg.header.stamp;
-  const int64_t stamp = static_cast<int64_t>(t.sec) * 1000000000 + t.nanosec;
-  if (stamp <= 0 || t.nanosec >= 1000000000U || stamp > now ||
+  const int64_t stamp = msg.stamp_ns;
+  if (stamp <= 0 || stamp > now ||
     (now - stamp) * 1e-9 > cfg_.timeout || msg.joint_names.size() != n ||
     msg.position.size() != n || msg.velocity.size() != n || msg.effort.size() != n ||
     msg.kp.size() != n || msg.kd.size() != n)
@@ -209,21 +211,15 @@ void PhysicsEngine::step(int64_t now, const mjvPerturb * perturb)
   mj_step(model(), d);
 }
 
-void PhysicsEngine::observe(State & s, Pose & pose)
+void PhysicsEngine::observe(State & s)
 {
-  // mj_step integrates qpos after computing sensor values. Sample all channels at one time.
+  // mj_step integrates qpos after computing sensors. Sample everything at the same time.
   auto * d = data_.get();
   mj_forward(model(), d);
-  if (s.joint_names.empty()) {
-    s.joint_names = cfg_.joints;
-    s.position.resize(motors_.size());
-    s.velocity.resize(motors_.size());
-    s.effort.resize(motors_.size());
-    s.imus.resize(imus_.size());
-    for (const auto & imu : cfg_.imus) {
-      s.imu_names.push_back(imu.name);
-    }
-  }
+  s.position.resize(motors_.size());
+  s.velocity.resize(motors_.size());
+  s.effort.resize(motors_.size());
+  s.imus.resize(imus_.size());
   for (size_t i = 0; i < motors_.size(); ++i) {
     const auto & motor = motors_[i];
     s.position[i] = d->qpos[motor.q];
@@ -233,28 +229,24 @@ void PhysicsEngine::observe(State & s, Pose & pose)
   for (size_t i = 0; i < imus_.size(); ++i) {
     const auto & a = imus_[i];
     auto & imu = s.imus[i];
-    imu.header.stamp = s.header.stamp;
-    imu.header.frame_id = cfg_.imus[i].frame;
-    orientation(imu.orientation, d->sensordata + a.quat);
-    auto vector = [](auto & v, const mjtNum * p) {v.x = p[0]; v.y = p[1]; v.z = p[2];};
-    vector(imu.angular_velocity, d->sensordata + a.gyro);
+    mju_copy4(imu.orientation.data(), d->sensordata + a.quat);
+    mju_copy3(imu.angular_velocity.data(), d->sensordata + a.gyro);
     if (held) {
-      // A suspended body at rest measures specific force, not free fall.
-      mjtNum inv[4], gravity[3];
-      mju_negQuat(inv, d->sensordata + a.quat);
-      mju_rotVecQuat(gravity, model_->opt.gravity, inv);
-      mju_scl3(gravity, gravity, -1);
-      vector(imu.linear_acceleration, gravity);
+      // Suspended at rest measures specific force, not free fall.
+      mjtNum inv[4];
+      mju_negQuat(inv, imu.orientation.data());
+      mju_rotVecQuat(imu.linear_acceleration.data(), model()->opt.gravity, inv);
+      mju_scl3(imu.linear_acceleration.data(), imu.linear_acceleration.data(), -1);
+      imu.angular_velocity.fill(0);
     } else {
-      vector(imu.linear_acceleration, d->sensordata + a.acc);
+      mju_copy3(imu.linear_acceleration.data(), d->sensordata + a.acc);
     }
   }
-  pose.header.stamp = s.header.stamp;
-  pose.header.frame_id = "world";
-  auto & p = pose.pose.position;
-  p.x = d->xpos[3 * root_];
-  p.y = d->xpos[3 * root_ + 1];
-  p.z = d->xpos[3 * root_ + 2];
-  orientation(pose.pose.orientation, d->xquat + 4 * root_);
+  body(model(), d, root_, s.root);
+  body(model(), d, anchor_, s.anchor);
+  if (held) {
+    s.root.linear_velocity = s.root.angular_velocity = {};
+    s.anchor.linear_velocity = s.anchor.angular_velocity = {};
+  }
 }
 }  // namespace legged::sim

@@ -58,3 +58,25 @@ robot:
     gyro_sensor: imu-torso-angular-velocity
     acc_sensor: imu-torso-linear-acceleration
     topic: /imu_in_torso/data
+
+studio:
+  show_height_scan: false
+
+sensors:
+  height_scanner:
+    enabled: false
+    rate_hz: 50
+    config: ../perception/elevation.yaml
+  lidar:
+    enabled: false
+    pattern: mid360
+    points_per_second: 200000
+    slices_per_scan: 20
+    min_range: 0.1
+    max_range: 40.0
+
+ros:
+  sensor_config: ../sensors/sim.yaml
+  pose_rate_hz: 100
+  publish_ground_truth: false
+  publish_tf: true

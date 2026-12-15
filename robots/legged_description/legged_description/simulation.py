@@ -18,11 +18,49 @@ import yaml
 PLUGIN = 'legged_sim_hardware/SimSystemInterface'
 
 
+def _stop_once(reason):
+    # SIGINT already schedules shutdown. Do not tear down launch_ros twice.
+    def exited(_event, context):
+        return [] if context.is_shutdown else [Shutdown(reason=reason)]
+    return exited
+
+
 def _nodes(context, package):
     root = share(package)
     config = Path(LaunchConfiguration('config_file').perform(context)).expanduser().absolute()
     settings = yaml.safe_load(config.read_text())
-    sim_time = settings['sim'].get('publish_clock', False)
+    io = settings.get('ros', {})
+    sim_time = io.get('publish_clock', settings['sim'].get('publish_clock', False))
+    scene = LaunchConfiguration('scene').perform(context)
+    if scene and not scene.startswith('package://'):
+        if Path(scene).name == scene and not scene.endswith('.xml'):
+            path = share('legged_mujoco_sim') / 'scenes' / f'arena_{scene}.xml'
+        else:
+            path = Path(scene).expanduser().absolute()
+        if not path.is_file():
+            raise FileNotFoundError(f'Missing MJCF scene: {path}')
+        scene = str(path)
+    perception = LaunchConfiguration('perception').perform(context)
+    if not perception:
+        sensors = settings.get('sensors', {})
+        scan = sensors.get('height_scanner', {}).get('enabled', False)
+        raw = sensors.get('lidar', {}).get('enabled', False)
+        if not isinstance(scan, bool) or not isinstance(raw, bool):
+            raise ValueError('Sensor enabled flags must be boolean')
+        if scan and raw:
+            perception = 'both'
+        elif scan:
+            perception = 'height_scan'
+        else:
+            perception = 'lidar' if raw else 'none'
+    show_scan = LaunchConfiguration('show_height_scan').perform(context)
+    if show_scan:
+        show_scan = show_scan == 'true'
+    else:
+        show_scan = settings.get('studio', {}).get('show_height_scan', False)
+        if not isinstance(show_scan, bool):
+            raise ValueError('studio.show_height_scan must be boolean')
+    goal = LaunchConfiguration('goal_source').perform(context)
     if not isinstance(sim_time, bool):
         raise ValueError('publish_clock must be boolean')
     description = xacro.process_file(
@@ -54,7 +92,6 @@ def _nodes(context, package):
         'use_sim_time': sim_time,
     }
     directory = root / 'config/ros2_control'
-    goal = LaunchConfiguration('goal_source').perform(context)
     layers, _, spawners = controller_layers(directory, 'rl')
     headless = IfCondition(LaunchConfiguration('headless')).evaluate(context)
     nodes = [
@@ -62,9 +99,15 @@ def _nodes(context, package):
             package='legged_mujoco_sim',
             executable='legged_mujoco_sim',
             arguments=['--headless'] if headless else [],
-            parameters=[{'config_file': str(config)}],
+            parameters=[{
+                'config_file': str(config),
+                'scene': ParameterValue(scene, value_type=str),
+                'perception': ParameterValue(perception, value_type=str),
+                'show_height_scan': show_scan,
+                'lidar_extrinsics_file': LaunchConfiguration('lidar_extrinsics_file'),
+            }],
             output='screen',
-            on_exit=Shutdown(reason='Simulator exited'),
+            on_exit=_stop_once('Simulator exited'),
         ),
         Node(
             package='controller_manager',
@@ -72,7 +115,7 @@ def _nodes(context, package):
             parameters=[{**params, 'goal_source': goal}, *map(str, layers)],
             output='screen',
             remappings=[('~/robot_description', '/robot_description')],
-            on_exit=Shutdown(reason='Controller manager exited'),
+            on_exit=_stop_once('Controller manager exited'),
         ),
         Node(
             package='robot_state_publisher',
@@ -91,6 +134,13 @@ def bringup_sim(package):
             DeclareLaunchArgument(
                 'config_file', default_value=str(share(package) / 'config/sim/mujoco.yaml')
             ),
+            DeclareLaunchArgument('scene', default_value='',
+                                  description='Scene name, MJCF path or package URI'),
+            DeclareLaunchArgument('perception', default_value='',
+                                  choices=['', 'none', 'height_scan', 'lidar', 'both']),
+            DeclareLaunchArgument('show_height_scan', default_value='',
+                                  choices=['', 'true', 'false'],
+                                  description='Show ground truth samples in Studio (H to toggle)'),
             goal_argument(),
             calibration_arg(package),
             OpaqueFunction(function=_nodes, args=[package]),

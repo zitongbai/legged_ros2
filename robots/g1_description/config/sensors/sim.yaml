@@ -1,0 +1,10 @@
+robot_imu:
+  topic: /imu_in_torso/data
+  frame_id: imu_in_torso
+lidar:
+  cloud_topic: /sim/lidar/points
+  imu_topic: /sim/lidar/imu
+  cloud_format: pointcloud2_xyzir_time
+  point_time_unit: ns
+  scan_lines: 4
+  scan_rate: 10

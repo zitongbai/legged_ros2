@@ -4,16 +4,11 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "geometry_msgs/msg/pose_stamped.hpp"
-#include "legged_msgs/msg/sim_low_cmd.hpp"
-#include "legged_msgs/msg/sim_low_state.hpp"
-#include "legged_mujoco_sim/sim_config.hpp"
+#include "legged_mujoco_sim/core/types.hpp"
+#include "legged_mujoco_sim/core/config.hpp"
 
 namespace legged::sim
 {
-using State = legged_msgs::msg::SimLowState;
-using Command = legged_msgs::msg::SimLowCmd;
-using Pose = geometry_msgs::msg::PoseStamped;
 using Data = std::unique_ptr<mjData, decltype(&mj_deleteData)>;
 
 class PhysicsEngine
@@ -23,7 +18,8 @@ public:
   void reset();
   bool command(const Command & msg, int64_t now);
   void step(int64_t now, const mjvPerturb * perturb = nullptr);
-  void observe(State & state, Pose & pose);
+  void observe(State & state);
+  uint64_t generation() const {return generation_;}
   bool held{true}, band{false};
   const mjModel * model() const {return model_.get();}
   const mjData * data() const {return data_.get();}
@@ -42,7 +38,8 @@ private:
   SimConfig cfg_;
   std::unique_ptr<mjModel, decltype(&mj_deleteModel)> model_{nullptr, mj_deleteModel};
   Data data_{nullptr, mj_deleteData};
-  int root_, key_, band_id_;
+  uint64_t generation_{0};
+  int root_, anchor_, key_, band_id_;
   std::vector<Motor> motors_;
   std::vector<Imu> imus_;
   std::vector<size_t> indices_;

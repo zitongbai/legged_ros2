@@ -206,10 +206,50 @@ def test_simulation_launch(plan, package):
     assert real.findtext(".//param[@name='enable_lowlevel_write']").lower() == 'false'
 
 
+def test_simulation_scene_and_profiles(plan, package, tmp_path):
+    sim = dict(plan(package, 'bringup_sim', scene='stairs', perception='height_scan'))
+    params, = sim['legged_mujoco_sim']
+    assert Path(params['scene']) == share('legged_mujoco_sim') / 'scenes/arena_stairs.xml'
+    assert params['perception'] == 'height_scan'
+    assert Path(params['lidar_extrinsics_file']) == (
+        share(package) / 'config/calibration/lidar_extrinsics.yaml')
+    custom = tmp_path / 'custom.xml'
+    plan(package, 'bringup_sim', scene=str(custom), reject=True)
+    custom.write_text('<mujoco/>')
+    sim = dict(plan(package, 'bringup_sim', scene=str(custom), perception='both'))
+    assert sim['legged_mujoco_sim'][0]['scene'] == str(custom)
+    profile = yaml.safe_load((share(package) / 'config/sensors/sim.yaml').read_text())
+    assert profile['lidar']['point_time_unit'] == 'ns'
+    assert profile['lidar']['cloud_format'] == 'pointcloud2_xyzir_time'
+
+
+def test_sim_height_visualization(plan, package, tmp_path):
+    args = dict(scene='flat', perception='height_scan')
+    sim = dict(plan(package, 'bringup_sim', **args))
+    assert not sim['legged_mujoco_sim'][0]['show_height_scan']
+    assert 'rviz2' not in sim
+    sim = dict(plan(package, 'bringup_sim', **args, headless='false',
+                    show_height_scan='true'))
+    assert sim['legged_mujoco_sim'][0]['show_height_scan']
+    assert 'publish_debug_cloud' not in sim['legged_mujoco_sim'][0]
+    assert 'rviz2' not in sim
+    assert 'elevation_height_scan_node' not in sim
+
+    config = yaml.safe_load((share(package) / 'config/sim/mujoco.yaml').read_text())
+    config['studio']['show_height_scan'] = True
+    file = tmp_path / 'mujoco.yaml'
+    file.write_text(yaml.safe_dump(config))
+    args.update(config_file=str(file), headless='false')
+    sim = dict(plan(package, 'bringup_sim', **args))
+    assert sim['legged_mujoco_sim'][0]['show_height_scan']
+    sim = dict(plan(package, 'bringup_sim', **args, show_height_scan='false'))
+    assert not sim['legged_mujoco_sim'][0]['show_height_scan']
+
+
 @pytest.mark.parametrize('source', ['pose', 'cmd_vel'])
 def test_common_control_stack(plan, package, source):
     hw = plan(package, 'bringup_rl', goal_source=source)
-    sim = plan(package, 'bringup_sim', goal_source=source)
+    sim = plan(package, 'bringup_sim', perception='none', goal_source=source)
     assert dict(sim)['ros2_control_node'][1:] == dict(hw)['ros2_control_node'][1:]
     assert [p for n, p in sim if n == 'spawner'] == [p for n, p in hw if n == 'spawner']
     for nodes in [hw, sim]:
@@ -228,3 +268,7 @@ def test_g1_policy_profiles(plan):
         spec = yaml.safe_load((folder / 'policy.yaml').read_text())
         assert (folder / spec['model']['path']).is_file()
         assert params['update_rate'] * spec['model']['dt'] == pytest.approx(1)
+    for mode in ('none', 'height_scan', 'both'):
+        nodes = plan('g1_description', 'bringup_sim', perception=mode)
+        assert [args[0] for name, args in nodes if name == 'spawner' and '--inactive' in args] == [
+            'stand_static_controller', 'amp_controller', 'evolution_controller']
