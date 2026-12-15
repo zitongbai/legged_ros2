@@ -41,15 +41,15 @@ source install/local_setup.bash
 
 **G1 默认启动本机 Livox 驱动。启动前请先[手动关闭原厂雷达服务](#g1-手动切换雷达服务)，确认原厂话题停止。** 若保留原厂驱动，传感器和定位两个入口都要指定 `sensors:=unitree`。
 
-| 数据源 | 传感器启动命令 | 定位参数 | 标定配置 |
+| 数据源 | 传感器启动命令 | 定位命令 | 标定配置 |
 |---|---|---|---|
-| G1 本机 Livox，默认 | `ros2 launch g1_description sensors.launch.py` | `robot:=g1` | `g1_description/config/sensors/livox.yaml` |
-| G1 原厂 | `ros2 launch g1_description sensors.launch.py sensors:=unitree` | `robot:=g1 sensors:=unitree` | `g1_description/config/sensors/unitree.yaml` |
-| Go2 外接 Livox | `ros2 launch go2_description sensors.launch.py` | `robot:=go2` | `go2_description/config/sensors/livox.yaml` |
+| G1 本机 Livox，默认 | `ros2 launch g1_description sensors.launch.py` | `ros2 launch g1_description localization.launch.py` | `g1_description/config/sensors/livox.yaml` |
+| G1 原厂 | `ros2 launch g1_description sensors.launch.py sensors:=unitree` | `ros2 launch g1_description localization.launch.py sensors:=unitree` | `g1_description/config/sensors/unitree.yaml` |
+| Go2 外接 Livox | `ros2 launch go2_description sensors.launch.py` | `ros2 launch go2_description localization.launch.py` | `go2_description/config/sensors/livox.yaml` |
 
-G1 两个入口都启动躯干 IMU 转换节点，勿重复运行。原厂模式要求机载 `lidar_driver` 已运行。Go2 的参考 IMU 由 `imu_state_broadcaster` 提供。仅回放已有话题时跳过传感器启动。
+G1 的两种 `sensors.launch.py` 模式都会启动躯干 IMU 转换节点，勿重复运行。原厂模式要求机载 `lidar_driver` 已运行。Go2 的参考 IMU 由 `imu_state_broadcaster` 提供。仅回放已有话题时跳过传感器启动。
 
-只想启动本机雷达可用 `ros2 launch legged_mapping lidar.launch.py robot:=g1` 或 `robot:=go2`。此入口仅转交对应描述包，不会启动躯干转换、定位或高程图。它和上表中启动本机 Livox 的命令二选一。启动本机驱动前核对 `config/sensors/MID360_config.json`，G1 雷达为 `.120`，Go2 为 `.20`，示例接收端均为 `192.168.123.200`。可在传感器或独立雷达命令上加 `mid360_config:=/绝对路径/MID360_config.json` 覆盖。保持驱动外参全零。
+只想启动本机雷达可用 `ros2 launch g1_description lidar.launch.py` 或 `ros2 launch go2_description lidar.launch.py`。此入口不会启动躯干转换、定位或高程图。它和上表中启动本机 Livox 的命令二选一。启动本机驱动前核对 `config/sensors/MID360_config.json`，G1 雷达为 `.120`，Go2 为 `.20`，示例接收端均为 `192.168.123.200`。可在传感器或独立雷达命令上加 `mid360_config:=/绝对路径/MID360_config.json` 覆盖。保持驱动外参全零。
 
 ### G1 手动切换雷达服务
 
@@ -70,14 +70,23 @@ python3 src/legged_ros2/scripts/unitree_lidar.py status
 按上表准备话题，在不同终端运行。已有主控发布关节状态和机器人 TF 时跳过第一行。
 
 ```bash
-ros2 launch g1_description bringup_broadcasters.launch.py enable_lowlevel_write:=false
-ros2 launch legged_mapping localization.launch.py robot:=g1
-ros2 launch legged_elevation elevation.launch.py robot:=g1 publish_debug_cloud:=true
+ros2 launch g1_description bringup_broadcasters.launch.py
+ros2 launch g1_description localization.launch.py use_rviz:=true
+ros2 launch g1_description elevation.launch.py publish_debug_cloud:=true
 ```
 
-定位只启动 FAST-LIO 和 `robot_odom_bridge_node`。高程图仍消费 `/cloud_registered_body`。定位和高程图都接受 `config_file:=/路径/文件.yaml`，优先于 `robot`。默认读取 `<robot>_description/config/perception/`。
+Go2 将包名替换为 `go2_description`。广播入口固定只读，传入 `enable_lowlevel_write:=true` 会拒绝启动。定位启动 FAST-LIO 和 `robot_odom_bridge_node`，高程图消费 `/cloud_registered_body`。两者均不会启动驱动。机型入口默认读取各自 `config/perception/` 下的 YAML，可用 `config_file:=/绝对路径/文件.yaml` 覆盖。
 
-- `localization.yaml` 维护根与锚点坐标系、足底接触点、初始化方式、默认 `sensors` 和 `fast_lio_config`。启动参数 `sensors:=名称` 从该文件相邻的 `../sensors/名称.yaml` 查找，也可传绝对文件路径。FAST-LIO 和桥接节点使用同一份 `lidar.imu_topic`。
+两个入口的 `use_rviz` 均默认关闭。建议按任务选择一个窗口，可用 `rviz_config:=/绝对路径/视图.rviz` 覆盖。
+
+- 定位用 `rviz2/localization.rviz`，固定帧为 `camera_init`，初始化地面之前就能检查 `/cloud_registered`、`/Odometry` 和 `/path`。机器人模型需等两棵 TF 树连通。
+- 高程用 `ros2 launch g1_description elevation.launch.py use_rviz:=true`，加载 `rviz2/elevation.rviz`。固定帧为 `odom`，自动开启调试点云，可显式传 `publish_debug_cloud:=false` 关闭。等待地面初始化后检查采样点与原始场景的重合情况。
+
+机型包通过 [共享启动代码](../../../robots/legged_description/legged_description/launch.py) 传入文件路径。直接调用通用 `legged_mapping` 定位入口时必须提供 `config_file` 和 `sensors` 两个文件路径，通用 `legged_elevation` 入口只要求 `config_file`。通用入口不再解析 `robot`。
+
+- `config/launch.yaml` 中的 `sensors` 是传感器与定位共用的默认值。机型定位入口通过 `sensors:=名称` 读取本机型的 `config/sensors/名称.yaml`，也可传入绝对文件路径回放。FAST-LIO 和桥接节点使用同一份 `lidar.imu_topic`。
+- `localization.yaml` 维护根与锚点坐标系、足底接触点、初始化方式和 `fast_lio_config`。
+- 本机 Livox 点云与 Xacro 共用 `config/calibration/lidar_extrinsics.yaml` 的 `lidar_cloud_frame`。如需替换外参，给传感器和广播入口传入相同的 `lidar_extrinsics_file`。驱动仍将 IMU 消息标记为 `livox_frame`。
 - 传感器 YAML 描述 `robot_imu.topic`、`robot_imu.frame_id` 及 `lidar` 的 `cloud_topic`、`imu_topic`、`cloud_format`、`point_time_unit`、`scan_lines`、`scan_rate`。原厂 `pointcloud2_xyzir_time` 选 FAST-LIO 类型 2，要求 float32 的 x、y、z、intensity、time 和 uint16 的 ring。逐点时间相对帧起点，支持 s、ms、us、ns。Livox `livox_custom` 选类型 1，偏移量单位固定为 ns。两款机器人均使用 4 线、10 Hz，关闭特征提取。
 - `fast_lio_config` 可填 FAST-LIO 配置目录中的文件名或绝对路径，当前机型选用 `mid360.yaml`。换雷达时同时核对内部外参。可用 `preprocess_blind` 覆盖最小距离，默认 0.5 米。`auto_init_on_startup:=auto` 使用机型默认值。
 - `elevation.yaml` 使用 ROS 参数格式，必填 `frame_id` 和 `body_frame`。通过 `sensor_frame`、`accepted_cloud_frames`、`cloud_topic`、`output_topic` 和 `odom_frame` 对接数据源。地图参数为 `map_resolution`、`map_length` 和 `enable_visibility_cleanup`。

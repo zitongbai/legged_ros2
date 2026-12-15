@@ -65,7 +65,7 @@ ros2 control list_hardware_interfaces
 
 如果 controller 无法 configure，优先检查：
 
-- `go2_description/config/ros2_control/rl.yaml` 中 joint 和 IMU 名称。
+- `go2_description/config/ros2_control/broadcasters.yaml` 中的关节与 IMU 名称，以及 `rl.yaml` 中的 `imu_names`。
 - URDF/Xacro 中的 `ros2_control` joint 和 sensor。
 - Unitree Mujoco 是否已经启动。
 - `ROS_DOMAIN_ID` 是否一致。

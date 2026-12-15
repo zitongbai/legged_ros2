@@ -8,7 +8,7 @@ Modular ROS 2 Humble framework for synchronous ONNX RL policy deployment on legg
 
 - **Standard `ros2_control` runtime**: runs directly on `controller_manager/ros2_control_node` with vendor-decoupled hardware plugins and standard `sensor_msgs/msg/Joy` teleop.
 - **Pure C++ RL core**: `legged_rl_core` has zero ROS 2 dependencies (`Policy::configure / reset / step`) and supports multi-input ONNX policies (1D proprioception with per-term history, 4D `HeightScan`, GRU/LSTM hidden states, perception gate, and offline reference trajectories) via a single `policy.yaml` contract.
-- **Ready-to-run robots**: includes Unitree Go2 and 29-DOF G1 descriptions, trained policies, and self-contained Unitree MuJoCo Sim2Sim scripts. All bringup modes default to read-only (`enable_lowlevel_write:=false`).
+- **Ready-to-run robots**: includes Unitree Go2 and 29-DOF G1 descriptions, trained policies, and self-contained Unitree MuJoCo Sim2Sim scripts. Broadcast-only bringup is always read-only. Static and RL bringup default to read-only (`enable_lowlevel_write:=false`).
 
 > [中文文档 (Chinese Documentation)](docs/zh/index.md)
 
@@ -20,7 +20,7 @@ Modular ROS 2 Humble framework for synchronous ONNX RL policy deployment on legg
 | --- | --- |
 | `core/legged_msgs` | Custom interface messages (`HeightScan.msg`, `RLDiagnostics.msg`) |
 | `core/legged_ros2_control` | Vendor-agnostic `LeggedSystemInterface` base class, `joy_mapping`, and `legged_teleop_node` |
-| `core/legged_ros2_controller` | `LeggedController` base class, zero-allocation `JointInterface`, and `StaticController` (stand/sit) |
+| `core/legged_ros2_controller` | `LeggedController` base class, zero-allocation `JointInterface`, and `StaticController` (stand on both robots, sit on Go2) |
 | `core/legged_rl_controller` | Pure C++ `legged_rl_core` engine + thin `LeggedRLController` ROS 2 plugin + `gtest` suite |
 | `hardware/legged_unitree_hardware` | Unitree Go2/G1 `SystemInterface` plugins, CRC, Joy bridges, and shared `bringup.launch.py` |
 | `perception/legged_mapping` | FAST-LIO input configuration and ground-aligned odometry bridge |
@@ -111,7 +111,7 @@ See [Keyboard Teleop Guide](docs/zh/usage/keyboard-teleop.md).
 src/legged_ros2/scripts/build_perception.sh
 ```
 
-G1 and Go2 default to the local Livox driver. Stop the G1 onboard lidar service before starting the local driver. To keep the onboard service running, pass `sensors:=unitree` to both G1 sensor and localization launches. Neither launch switches robot services.
+G1 and Go2 default to the local Livox driver. Stop the G1 onboard lidar service before starting the local driver. To keep the onboard service running, pass `sensors:=unitree` to both G1 sensor and localization launches. Neither launch switches robot services. Each robot description exposes `localization.launch.py` and `elevation.launch.py` with optional `use_rviz:=true`.
 
 See [Localization, GPU Elevation & Offline Calibration](docs/zh/mapping/perception.md) and [Mapping Guide](docs/mapping.md).
 

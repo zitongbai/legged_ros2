@@ -1,6 +1,6 @@
 # RL 策略部署
 
-从 [Go2 策略配置](../../../robots/go2_description/config/rl_policy/policy.yaml) 或 [G1 平地 AMP 策略](../../../robots/g1_description/config/rl_policy/policy.yaml) 开始。两者都附带模型。G1 的 `policy.onnx` 与 `policy.onnx.data` 需放在同一目录。策略以 50 Hz 运行，单输入 `obs[1,495]` 按 6 项各 5 帧拼接，输出 `actions[1,29]`。每个目标角等于默认角加动作乘以 0.25。此策略无需高程图。
+从 [Go2 策略配置](../../../robots/go2_description/config/rl_policy/policy.yaml) 或 [G1 平地 AMP 策略](../../../robots/g1_description/config/rl_policy/amp_policy/policy.yaml) 开始。两者都附带模型。G1 的 `policy.onnx` 与 `policy.onnx.data` 需放在同一目录。策略以 50 Hz 运行，单输入 `obs[1,495]` 按 6 项各 5 帧拼接，输出 `actions[1,29]`。每个目标角等于默认角加动作乘以 0.25。此策略无需高程图。
 
 ## 配置入口
 

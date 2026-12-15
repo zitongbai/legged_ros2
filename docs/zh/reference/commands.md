@@ -78,7 +78,7 @@ ros2 launch g1_description bringup_static.launch.py use_rviz:=true use_rqt_cm:=t
 ros2 launch g1_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
-默认不写低层命令。G1 默认使用 29 自由度平地策略 `g1_amp_flat`。仿真步骤见 [G1 快速启动](../getting-started/quick-start-g1.md)。入口参数是 `config/ros2_control/rl.yaml` 中的 `policy_config_path`。
+默认不写低层命令。G1 默认使用 29 自由度平地策略 [g1_amp_flat](../../../robots/g1_description/config/rl_policy/amp_policy/policy.yaml)。仿真步骤见 [G1 快速启动](../getting-started/quick-start-g1.md)。入口参数是 `config/ros2_control/rl.yaml` 中的 `policy_config_path`。
 
 ## controller 检查
 
@@ -109,8 +109,8 @@ ros2 run tf2_ros tf2_echo odom base
 分别准备传感器、机器人 TF 和关节状态。定位本身只订阅数据。Go2 外接雷达先在独立终端运行 `ros2 launch go2_description sensors.launch.py`。
 
 ```bash
-ros2 launch legged_mapping localization.launch.py robot:=go2
-ros2 launch legged_elevation elevation.launch.py robot:=go2 publish_debug_cloud:=true
+ros2 launch go2_description localization.launch.py use_rviz:=true
+ros2 launch go2_description elevation.launch.py publish_debug_cloud:=true
 ```
 
-G1 默认使用本机 Livox。先手动关闭原厂雷达服务并确认话题停止，再运行 `ros2 launch g1_description sensors.launch.py`。定位和高程图均使用 `robot:=g1`。保留原厂服务时，传感器和定位命令都需追加 `sensors:=unitree`。可传入 `config_file:=/绝对路径/配置.yaml` 覆盖机型配置。服务切换、初始化和离线标定见[感知指南](../mapping/perception.md)。
+G1 默认使用本机 Livox。先手动关闭原厂雷达服务并确认话题停止，再运行 `ros2 launch g1_description sensors.launch.py`。定位和高程图命令中的包名也替换成 `g1_description`。需要地面对齐的高程视图时，将 `use_rviz:=true` 移到高程入口。保留原厂服务时，传感器和定位命令都需追加 `sensors:=unitree`。可传入 `config_file:=/绝对路径/配置.yaml` 覆盖机型配置。服务切换、初始化和离线标定见[感知指南](../mapping/perception.md)。

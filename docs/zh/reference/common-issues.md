@@ -80,7 +80,7 @@ ros2 control list_hardware_interfaces
 
 ## RL 配置失败
 
-先确认 `config/ros2_control/rl.yaml` 中的 `policy_config_path` 指向已安装的 `policy.yaml`。模型路径相对策略文件解析。Go2 自带模型，G1 需另行提供。更新资源后重新构建并加载工作区。
+先确认 `config/ros2_control/rl.yaml` 中的 `policy_config_path` 指向已安装的 `policy.yaml`。模型路径相对策略文件解析。Go2 和 G1 均自带模型。G1 默认使用 `config/rl_policy/amp_policy/policy.yaml`，请检查同目录下的 `policy.onnx` 和 `policy.onnx.data` 是否齐全。更新资源后重新构建并加载工作区。
 
 核对模型端口名称、float32 类型、张量形状、观测顺序、每项历史长度、隐状态尺寸及输出关节数。模型频率必须与控制器频率一致。静态形状无法验证训练时的关节顺序，还需检查 `robot.joint_names`、默认姿态、IMU 坐标系、增益和速度范围。
 
@@ -106,7 +106,7 @@ ros2 run tf2_tools view_frames
 
 ## 缺少里程计或高程图
 
-确认 `localization.launch.py` 与 `elevation.launch.py` 均指定了 `robot` 或对应的 `config_file`。核对传感器配置中的 IMU 话题（原厂为 `/utlidar/imu_livox_mid360`，本机驱动为 `/livox/imu`）、`/Odometry`、`/joint_states` 和 `/cloud_registered_body` 的时钟与时间戳。
+确认从对应的机型描述包启动 `localization.launch.py` 与 `elevation.launch.py`，并在传感器和定位入口选择相同的 `sensors`。核对传感器配置中的 IMU 话题（原厂为 `/utlidar/imu_livox_mid360`，本机驱动为 `/livox/imu`）、`/Odometry`、`/joint_states` 和 `/cloud_registered_body` 的时钟与时间戳。
 
 - 若未启用自动初始化，请在 RL 未激活且机器人静止落地时，按[感知指南](../mapping/perception.md)调用 `/robot_odom_bridge/reset_odom`。
 - 若 `/odom` 正常但没有 `/height_scan`，检查点云帧、同一时刻的传感器 TF、包围盒范围和窗口真实覆盖率。

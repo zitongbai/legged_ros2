@@ -1,6 +1,6 @@
 # Deploying an ONNX policy
 
-Start from [Go2](../robots/go2_description/config/rl_policy/policy.yaml) or the [G1 flat-ground AMP policy](../robots/g1_description/config/rl_policy/policy.yaml). Both include trained models. Keep the G1 export and its external weights (`policy.onnx.data`) together. At 50 Hz it maps a single `obs[1,495]` tensor to `actions[1,29]` with five frames per term and a 0.25 action scale. Verify the tensor names, preprocessing, gains and joint order against the actual export.
+Start from [Go2](../robots/go2_description/config/rl_policy/policy.yaml) or the [G1 flat-ground AMP policy](../robots/g1_description/config/rl_policy/amp_policy/policy.yaml). Both include trained models. Keep the G1 export and its external weights (`policy.onnx.data`) together. At 50 Hz it maps a single `obs[1,495]` tensor to `actions[1,29]` with five frames per term and a 0.25 action scale. Verify the tensor names, preprocessing, gains and joint order against the actual export.
 
 ## Configuration
 

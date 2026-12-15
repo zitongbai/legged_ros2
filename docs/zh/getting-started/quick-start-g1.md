@@ -25,6 +25,10 @@ g1_description/launch/bringup_broadcasters.launch.py
 g1_description/launch/bringup_static.launch.py
 g1_description/launch/bringup_rl.launch.py
 g1_description/launch/view_robot.launch.py
+g1_description/launch/sensors.launch.py
+g1_description/launch/lidar.launch.py
+g1_description/launch/localization.launch.py
+g1_description/launch/elevation.launch.py
 ```
 
 ## 查看模型
@@ -37,7 +41,7 @@ ros2 launch g1_description view_robot.launch.py
 
 ## 启动 broadcaster-only
 
-先启动只读状态广播：
+此入口固定只读，拒绝 `enable_lowlevel_write:=true`。
 
 ```bash
 source path/to/unitree_ros2/setup.sh
@@ -58,6 +62,8 @@ ros2 control list_hardware_interfaces
 ros2 launch g1_description bringup_static.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
+G1 的 [static.yaml](../../../robots/g1_description/config/ros2_control/static.yaml) 只定义站立控制器。键盘 `1` 和手柄 `LB + A` 对应站立，`2` 和 `LB + B` 均未绑定。静态和 RL 启动入口共用这份站立配置，详见[控制器配置](../architecture/system-overview.md#控制器配置)。
+
 第一次实机测试时，应先确认 broadcaster-only 正常，再尝试 static controller。
 
 ## 启动 RL 控制
@@ -66,7 +72,7 @@ ros2 launch g1_description bringup_static.launch.py use_rviz:=true use_rqt_cm:=t
 ros2 launch g1_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
-仓库提供 29 自由度平地策略 `g1_amp_flat`。`robots/g1_description/config/rl_policy/` 中的 `policy.onnx` 和 `policy.onnx.data` 必须一起部署。可在 `config/ros2_control/rl.yaml` 中修改 `policy_config_path`。详见[策略配置](../rl/customization.md)。
+仓库提供 29 自由度平地策略 `g1_amp_flat`。部署时请将 [amp_policy](../../../robots/g1_description/config/rl_policy/amp_policy) 目录中的 `policy.yaml`、`policy.onnx` 和 `policy.onnx.data` 放在一起。可在 `config/ros2_control/rl.yaml` 中修改 `policy_config_path`。详见[策略配置](../rl/customization.md)。
 
 ## Unitree Sim2Sim
 

@@ -35,7 +35,7 @@ ros2 launch go2_description bringup_broadcasters.launch.py
 - 启动 `controller_manager/ros2_control_node`。
 - 启动 `robot_state_publisher`。
 - 加载 `joint_state_broadcaster` 和 `imu_state_broadcaster`。
-- `enable_lowlevel_write` 默认为 `false`。
+- 固定只读，拒绝 `enable_lowlevel_write:=true`。
 - `use_rviz` 默认为 `false`。
 
 ## 启动 RL bringup

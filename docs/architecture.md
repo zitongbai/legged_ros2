@@ -21,7 +21,17 @@ source install/setup.bash
 ros2 launch go2_description bringup_rl.launch.py enable_lowlevel_write:=false
 ```
 
-Each description exposes `bringup_broadcasters.launch.py`, `bringup_static.launch.py` and `bringup_rl.launch.py`. They share [bringup.launch.py](../hardware/legged_unitree_hardware/launch/bringup.launch.py). Low-level writes, RViz and rqt are disabled by default. Broadcasters start active. Static and RL controllers start inactive. G1 needs a matching model before RL can configure.
+Each description exposes `bringup_broadcasters.launch.py`, `bringup_static.launch.py` and `bringup_rl.launch.py`. They share [bringup.launch.py](../hardware/legged_unitree_hardware/launch/bringup.launch.py). Broadcast-only bringup rejects low-level writes. Static and RL bringup require explicit opt-in for writes. RViz and rqt are disabled by default. Broadcasters start active. Static and RL controllers start inactive. G1 loads the bundled [flat-ground AMP policy](../robots/g1_description/config/rl_policy/amp_policy/policy.yaml) by default.
+
+Each robot keeps three ROS parameter files under `config/ros2_control/`. The shared launch passes them to `ros2_control_node` in order and rejects duplicate controller declarations across files.
+
+| Entry | Files loaded in order |
+| --- | --- |
+| `bringup_broadcasters.launch.py` | `broadcasters.yaml` |
+| `bringup_static.launch.py` | `broadcasters.yaml`, `static.yaml` |
+| `bringup_rl.launch.py` | `broadcasters.yaml`, `static.yaml`, `rl.yaml` |
+
+Edit the manager update rate and both broadcasters in `broadcasters.yaml`. Edit poses and gains in `static.yaml`. G1 provides stand only, while Go2 provides stand and sit. Keep the RL plugin and policy path in `rl.yaml`.
 
 ```mermaid
 flowchart LR

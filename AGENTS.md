@@ -72,7 +72,7 @@ colcon test-result --verbose
 - **Thin controller loop**: keep `LeggedRLController::update()` to four core steps—read robot state, collect external input snapshot, run `policy_->step()`, write joint commands—plus non-blocking `RealtimePublisher` diagnostics.
 - **RT path discipline**: pre-allocate all buffers in `on_configure()`. Never call `spin_some()`, `std::cout`, blocking locks, or unnecessary heap allocations inside `read()`, `update()`, or `write()`.
 - **Safe deactivation**: in `on_deactivate()`, always write a safe damping command **before** calling `LeggedController::on_deactivate()` to release loaned interfaces.
-- **Single source of truth & fail-fast**: `config/rl_policy/policy.yaml` (`robot.joint_names`) is the sole authority for policy joint order; map hardware and offline trajectory joints by name. Fail fast on any schema, port, shape, rate (`update_rate` vs `1/dt`), or semantic mismatch—never silently zero-fill or guess.
+- **Single source of truth & fail-fast**: The `robot.joint_names` field in the `policy.yaml` selected by `policy_config_path` is the sole authority for policy joint order; map hardware and offline trajectory joints by name. Fail fast on any schema, port, shape, rate (`update_rate` vs `1/dt`), or semantic mismatch—never silently zero-fill or guess.
 - **Observation & perception semantics**:
   - `HeightScan.msg` carries raw `z_sensor - z_ground` in `header.frame_id`; the policy subtracts `height_offset` exactly once.
   - Keep quaternion convention (`xyzw` vs Eigen `wxyz`), `yaw_quat` (`atan2`), the two distinct 6D rotation encodings (`yaw_free_rot_tan_norm` vs `rot6d_first_two_cols`), history layout (`term_major` / `frame_major`), perception gate consumption tracking, and action scaling aligned with `terrain_lab` and locked by unit tests.
@@ -80,7 +80,7 @@ colcon test-result --verbose
 
 ## Safe Verification (Read-Only & Unitree Sim2Sim)
 
-All bringup launches default to `enable_lowlevel_write:=false` with broadcasters active and motion controllers inactive.
+Broadcast-only bringup is strictly read-only. Static and RL bringup default to `enable_lowlevel_write:=false` with broadcasters active and motion controllers inactive.
 
 **Read-only bringup (isolated ROS domain, no robot output):**
 ```bash

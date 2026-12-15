@@ -20,32 +20,36 @@ Choose the sensor source before starting localization. A robot launch owns the l
 
 **Stop the onboard G1 lidar service and verify its topics have stopped before starting the default local driver.** To keep the onboard service, select `sensors:=unitree` in both launches.
 
-| Source | Sensor launch | Localization arguments | Profile under the robot's `config/sensors/` |
+| Source | Sensor launch | Localization launch | Profile under the robot's `config/sensors/` |
 | --- | --- | --- | --- |
-| G1 local (default) | `ros2 launch g1_description sensors.launch.py` | `robot:=g1` | `livox.yaml` |
-| G1 onboard | `ros2 launch g1_description sensors.launch.py sensors:=unitree` (torso IMU adapter only) | `robot:=g1 sensors:=unitree` | `unitree.yaml` |
-| Go2 local | `ros2 launch go2_description sensors.launch.py` | `robot:=go2` | `livox.yaml` |
+| G1 local (default) | `ros2 launch g1_description sensors.launch.py` | `ros2 launch g1_description localization.launch.py` | `livox.yaml` |
+| G1 onboard | `ros2 launch g1_description sensors.launch.py sensors:=unitree` (torso IMU adapter only) | `ros2 launch g1_description localization.launch.py sensors:=unitree` | `unitree.yaml` |
+| Go2 local | `ros2 launch go2_description sensors.launch.py` | `ros2 launch go2_description localization.launch.py` | `livox.yaml` |
 
-For the local driver alone, use `ros2 launch legged_mapping lidar.launch.py robot:=g1` or `robot:=go2` instead of the sensor launch. Check the addresses in the [G1 network file](../robots/g1_description/config/sensors/MID360_config.json) or [Go2 network file](../robots/go2_description/config/sensors/MID360_config.json). Override them with `mid360_config:=/path/to/MID360_config.json` on the driver launch only. Keep driver extrinsics at zero.
+For the local driver alone, use `ros2 launch g1_description lidar.launch.py` or `ros2 launch go2_description lidar.launch.py` instead of the sensor launch. Check the addresses in the [G1 network file](../robots/g1_description/config/sensors/MID360_config.json) or [Go2 network file](../robots/go2_description/config/sensors/MID360_config.json). Override them with `mid360_config:=/path/to/MID360_config.json` on the driver launch only. Keep driver extrinsics at zero.
 
 Use only one primary driver per device. On a domain with one robot, use `python3 src/legged_ros2/scripts/unitree_lidar.py status` to inspect the onboard service. Stop dependent applications and explicitly select `disable` before starting a local driver. Stop the local driver before using `enable` to restore the onboard service. Verify IMU and cloud delivery after switching. Skip the drivers for bag replay.
 
 Source `~/deploy_ws/install/setup.bash` in each terminal. Run one line per terminal, skipping the first if the robot already publishes joint states and TF.
 
 ```bash
-ros2 launch g1_description bringup_broadcasters.launch.py enable_lowlevel_write:=false
-ros2 launch legged_mapping localization.launch.py robot:=g1
-ros2 launch legged_elevation elevation.launch.py robot:=g1 publish_debug_cloud:=true
+ros2 launch g1_description bringup_broadcasters.launch.py
+ros2 launch g1_description localization.launch.py use_rviz:=true
+ros2 launch g1_description elevation.launch.py publish_debug_cloud:=true
 ```
 
-Use the matching description package and `robot:=go2` for Go2. Both perception launches resolve `<robot>_description/config/perception/`. Each also accepts `config_file:=/path/to/file.yaml`, which takes precedence over `robot`.
+For Go2, substitute `go2_description`. The broadcaster entry is always read-only. The robot wrappers supply paths under `config/perception/` and accept `config_file:=/path/to/file.yaml`. The generic mapping launch requires paths for both `config_file` and `sensors`. The generic elevation launch needs only `config_file`. Neither resolves a robot name.
+
+RViz is optional and off by default. Localization uses `rviz2/localization.rviz` with fixed frame `camera_init` for inspection before ground initialization. For a ground-aligned view, enable `use_rviz:=true` on elevation instead. This loads `rviz2/elevation.rviz` with fixed frame `odom` and enables the debug cloud unless overridden. Both wrappers accept `rviz_config:=/path/to/view.rviz`.
+
+The sensor and localization launches share the default profile in `config/launch.yaml`. The local Livox cloud and the Xacro model both use `lidar_cloud_frame` from `config/calibration/lidar_extrinsics.yaml`. Pass the same `lidar_extrinsics_file` to sensors and bringup if overriding it. The Livox IMU header still uses `livox_frame`.
 
 | File | Settings |
 | --- | --- |
 | `localization.yaml` | Root and anchor frames, foot contacts, automatic initialization, optional TF and topic names |
 | `elevation.yaml` | Required scan and body frames, optional body boxes, sensor frames and topics, map and scan geometry |
 
-Localization starts FAST-LIO and `robot_odom_bridge_node`. The `sensors` argument selects a named sibling profile or an absolute YAML path. Pass the same profile path to `recorder.py` or `web_tool.py` with `--sensors`. Recalibrate after changing the fixed head angle. Override the FAST-LIO configuration with `fast_lio_config` and its minimum range with `preprocess_blind` in metres. By default, `auto_init_on_startup:=auto` uses the robot configuration. The G1 configuration requires a manual reset. Call it only while RL is inactive and the robot is stationary with both feet on the ground.
+Localization starts FAST-LIO and `robot_odom_bridge_node`. The `sensors` argument selects a named profile from the robot’s `config/sensors/` directory or an absolute YAML path. Pass the same profile path to `recorder.py` or `web_tool.py` with `--sensors`. Recalibrate after changing the fixed head angle. Override the FAST-LIO configuration with `fast_lio_config` and its minimum range with `preprocess_blind` in metres. By default, `auto_init_on_startup:=auto` uses the robot configuration. The G1 configuration requires a manual reset. Call it only while RL is inactive and the robot is stationary with both feet on the ground.
 
 ```bash
 ros2 service call /robot_odom_bridge/reset_odom std_srvs/srv/Trigger '{}'

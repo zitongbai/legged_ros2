@@ -41,7 +41,7 @@ source ~/legged_ws/install/setup.bash
 ros2 launch go2_description bringup_broadcasters.launch.py
 ```
 
-这个模式默认 `enable_lowlevel_write:=false`，适合检查 joint state、IMU 和 TF。
+这个模式固定只读，适合检查 joint state、IMU 和 TF。
 
 检查：
 
