@@ -1,4 +1,4 @@
-#include "legged_ros2_control/legged_teleop_node.hpp"
+#include "legged_teleop/joystick_teleop_node.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -8,7 +8,7 @@
 namespace legged
 {
 Teleop::Teleop()
-: Node("legged_teleop_node",
+: Node("joystick_teleop_node",
     rclcpp::NodeOptions().automatically_declare_parameters_from_overrides(true))
 {
   deadzone_ = get_parameter_or("deadzone", 0.05);

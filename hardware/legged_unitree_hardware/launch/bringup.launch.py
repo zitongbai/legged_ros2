@@ -63,12 +63,13 @@ def make_nodes(context):
     if mode != 'broadcasters_only' and IfCondition(
             LaunchConfiguration('enable_teleop', default='true')).evaluate(context):
         with Path(LaunchConfiguration('teleop_file').perform(context)).open() as stream:
-            params = yaml.safe_load(stream)['legged_teleop_node']['ros__parameters']
-        if mode == 'static':
-            params['controller_bindings'].pop('rl_controller', None)
+            params = yaml.safe_load(stream)['joystick_teleop_node']['ros__parameters']
+        params['controller_bindings'] = {
+            name: slot for name, slot in params['controller_bindings'].items()
+            if name == 'off' or (name in controllers and not name.endswith('_broadcaster'))}
         nodes.extend([
             Node(package='legged_unitree_hardware', executable=LaunchConfiguration('joy_bridge')),
-            Node(package='legged_ros2_control', executable='legged_teleop_node',
+            Node(package='legged_teleop', executable='joystick_teleop_node',
                  parameters=[params]),
         ])
     for name in controllers:

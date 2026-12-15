@@ -1,4 +1,4 @@
-legged_teleop_node:
+joystick_teleop_node:
   ros__parameters:
     cmd_vel:
       scale:

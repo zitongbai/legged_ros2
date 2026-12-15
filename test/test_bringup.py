@@ -52,7 +52,7 @@ def test_controller_layers(plan, package, mode):
     assert spawners == [('joint_state_broadcaster', False), ('imu_state_broadcaster', False),
                         *((name, True) for name in motion)]
     if motion:
-        teleop, = dict(nodes)['legged_teleop_node']
+        teleop, = dict(nodes)['joystick_teleop_node']
         bindings = {k.removeprefix('controller_bindings.'): v for k, v in teleop.items()
                     if k.startswith('controller_bindings.')}
         assert bindings == {**motion, 'off': 9}
@@ -70,3 +70,18 @@ def test_view_robot(plan, package):
     nodes = plan(package, 'view_robot', gui='false')
     assert [name for name, _ in nodes] == ['robot_state_publisher']
     assert ElementTree.fromstring(nodes[0][1][0]['robot_description']).tag == 'robot'
+
+
+def test_keyboard_launch(plan, package, tmp_path):
+    entry = 'keyboard_teleop'
+    (executable, params), = plan(package, entry)
+    assert executable == 'keyboard_teleop'
+    config, = params
+    assert config == share(package) / 'config/keyboard_teleop.yaml'
+    custom = tmp_path / 'keyboard.yaml'
+    plan(package, entry, config_file=str(custom), reject=True)
+    custom.write_text(config.read_text())
+    (_, params), = plan(package, entry, config_file=str(custom), key_timeout_s='0.6')
+    assert tuple(params) == (custom, {'key_timeout_s': 0.6})
+    (_, params), = plan(package, entry, language='zh', input_mode='terminal')
+    assert tuple(params) == (config, {'language': 'zh'}, {'input_mode': 'terminal'})

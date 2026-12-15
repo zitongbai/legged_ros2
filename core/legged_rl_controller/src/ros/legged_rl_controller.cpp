@@ -26,7 +26,7 @@ CallbackReturn LeggedRLController::on_init()
   auto_declare<std::string>("height_scan_topic", "height_scan");
   auto_declare<std::string>("odom_topic", "odom");
   auto_declare<std::string>("anchor_pose_topic", "anchor_pose");
-  auto_declare<std::string>("diagnostics_topic", "rl_controller/diagnostics");
+  auto_declare<std::string>("diagnostics_topic", "~/diagnostics");
   return LeggedController::on_init();
 }
 

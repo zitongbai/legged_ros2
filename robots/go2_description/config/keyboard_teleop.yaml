@@ -1,5 +1,6 @@
-legged_keyboard_teleop:
+/**/keyboard_teleop:
   ros__parameters:
+    robot_label: Go2
     publish_rate: 20.0
     key_timeout_s: 0.3
     speed:
@@ -13,6 +14,7 @@ legged_keyboard_teleop:
         lin_vel_x: [-1.0, 1.0]
         lin_vel_y: [-1.0, 1.0]
         ang_vel_z: [-3.14, 3.14]
+    velocity_controllers: [rl_controller]
     controller_bindings:
       stand_static_controller: "1"
       sit_static_controller: "2"

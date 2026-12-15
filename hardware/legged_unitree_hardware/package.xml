@@ -5,6 +5,7 @@
   <description>Unitree topic hardware plugins and Joy bridges</description>
   <maintainer email="zitongbai@outlook.com">xiaobaige</maintainer>
   <license>MIT</license>
+  <exec_depend>legged_teleop</exec_depend>
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>legged_ros2_control</depend>
   <depend>hardware_interface</depend>

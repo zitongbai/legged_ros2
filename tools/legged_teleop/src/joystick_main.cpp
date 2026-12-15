@@ -1,4 +1,4 @@
-#include "legged_ros2_control/legged_teleop_node.hpp"
+#include "legged_teleop/joystick_teleop_node.hpp"
 int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);

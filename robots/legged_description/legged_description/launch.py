@@ -116,3 +116,11 @@ def perception(package, entry):
                      arguments=['-d', LaunchConfiguration('rviz_config')],
                      condition=IfCondition(LaunchConfiguration('use_rviz'))))
     return LaunchDescription([GroupAction(args)])
+
+
+def keyboard_teleop(package):
+    config = share(package) / 'config/keyboard_teleop.yaml'
+    return LaunchDescription([GroupAction([
+        DeclareLaunchArgument('config_file', default_value=str(config)),
+        include('legged_teleop', 'keyboard_teleop', config_file=LaunchConfiguration('config_file')),
+    ])])

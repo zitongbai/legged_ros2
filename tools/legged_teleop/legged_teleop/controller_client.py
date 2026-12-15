@@ -7,6 +7,7 @@ from .keyboard import switch_plan
 
 class Controllers:
     def __init__(self, node):
+        self.motion = node.keys.motion
         self.listing = node.create_client(ListControllers, 'controller_manager/list_controllers')
         self.switch = node.create_client(SwitchController, 'controller_manager/switch_controller')
         self.states = {}
@@ -26,7 +27,7 @@ class Controllers:
             self.message = 'Switch service unavailable'
             return
         try:
-            start, stop = switch_plan(self.states, target)
+            start, stop = switch_plan(self.states, target, self.motion)
         except ValueError as error:
             self.message = str(error)
             return

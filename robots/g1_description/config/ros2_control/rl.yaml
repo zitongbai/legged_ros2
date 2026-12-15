@@ -13,4 +13,3 @@ rl_controller:
     height_scan_topic: "height_scan"
     odom_topic: "odom"
     anchor_pose_topic: "anchor_pose"
-    diagnostics_topic: "rl_controller/diagnostics"
