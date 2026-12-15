@@ -8,11 +8,11 @@
 cd ~/deploy_ws
 source /opt/ros/humble/setup.bash
 source ~/repos/unitree_ros2/cyclonedds_ws/install/setup.bash
-src/legged_ros2/scripts/build_perception.sh
-src/legged_ros2/scripts/setup_elevation_venv.sh
+src/legged_ros2/scripts/setup/perception.sh
+src/legged_ros2/scripts/setup/elevation_venv.sh
 ```
 
-`scripts/build_perception.sh` 从 `deps.repos` 拉取源码到 `src/legged_ros2/third_party/`。已有的源码目录会复用，请确认版本一致。脚本从工作区根目录构建，产物路径如下。
+`scripts/setup/perception.sh` 只从 `deps.repos` 选取 Livox-SDK2、livox_ros_driver2 和 FAST_LIO，拉取源码到 `src/legged_ros2/third_party/`。已有的源码目录会复用，请确认版本一致。脚本从工作区根目录构建，产物路径如下。
 
 | 依赖 | 构建目录 | 安装目录 |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ src/legged_ros2/scripts/setup_elevation_venv.sh
 | Livox ROS 2 驱动 | `build/livox_ros_driver2/` | `install/livox_ros_driver2/` |
 | FAST-LIO | `build/fast_lio/` | `install/fast_lio/` |
 
-驱动直接链接工作区内的 SDK。普通 `colcon build` 会跳过 `third_party/`，清理工作区或更新定位依赖后请重新运行 `scripts/build_perception.sh`。
+驱动直接链接工作区内的 SDK。普通 `colcon build` 会跳过 `third_party/`，清理工作区或更新定位依赖后请重新运行 `scripts/setup/perception.sh`。
 
 高程图使用工作区根目录下的 `.venv_elevation`。可在安装前设置 `LEGGED_ELEVATION_VENV`，启动时也可传 `venv_path:=绝对路径`。无需激活 venv。只有高程图进程会加载它。x86_64 使用锁定的 CUDA 12 运行库和 NVRTC，aarch64 使用 JetPack 的 CUDA 12。安装脚本最后会执行 GPU 融合、滚动、清图测试。
 
@@ -53,15 +53,15 @@ G1 的两种 `sensors.launch.py` 模式都会启动躯干 IMU 转换节点，勿
 
 ### G1 手动切换雷达服务
 
-对同一台雷达只运行一个主驱动。所有 launch 和标定工具均不切换原厂服务或运控模式。切换数据源前停止依赖当前话题的定位、标定、导航和策略，确认目标 ROS 域中仅一台机器人。先查询服务。
+对同一台雷达只运行一个主驱动。所有 launch 和标定工具均不切换原厂服务或运控模式。切换数据源前停止依赖当前话题的定位、标定、导航和策略，确认目标 ROS 域中仅一台机器人。加载工作区环境后可在任意目录查询服务。
 
 ```bash
-python3 src/legged_ros2/scripts/unitree_lidar.py status
+ros2 run legged_unitree_hardware unitree_lidar status
 ```
 
-仅计划改用本机 Livox 时执行 `python3 src/legged_ros2/scripts/unitree_lidar.py disable`。确认原厂雷达话题停止后再启动本机驱动。恢复时先停止本机驱动，确认进程退出，然后执行 `python3 src/legged_ros2/scripts/unitree_lidar.py enable`。检查 `/utlidar/imu_livox_mid360` 和 `/utlidar/cloud_livox_mid360` 恢复。脚本通过 Unitree ROS 2 RobotState 接口查询并核对 `lidar_driver` 状态，服务开启不保证传感器已出数。
+仅计划改用本机 Livox 时执行 `ros2 run legged_unitree_hardware unitree_lidar disable`。确认原厂雷达话题停止后再启动本机驱动。恢复时先停止本机驱动，确认进程退出，然后执行 `ros2 run legged_unitree_hardware unitree_lidar enable`。检查 `/utlidar/imu_livox_mid360` 和 `/utlidar/cloud_livox_mid360` 恢复。`legged_unitree_hardware` 包中的工具通过 Unitree ROS 2 RobotState 接口查询并核对 `lidar_driver` 状态，服务开启不保证传感器已出数。
 
-旧版构建在退出时可能报 `free(): invalid pointer`。重新运行 `src/legged_ros2/scripts/build_perception.sh`，让 SDK 内置的日志库与 ROS 2 的系统 spdlog 隔离。已在断网、无雷达数据的环境验证正常退出，带数据退出仍需真机复测。
+旧版构建在退出时可能报 `free(): invalid pointer`。重新运行 `src/legged_ros2/scripts/setup/perception.sh`，让 SDK 内置的日志库与 ROS 2 的系统 spdlog 隔离。已在断网、无雷达数据的环境验证正常退出，带数据退出仍需真机复测。
 
 实机记录中还发现局部逐点时间倒序。FAST-LIO 去畸变前会排序，扫描结束时间仍取自过滤后末点。当前保留原始逐点时间，动态去畸变需单独验证。
 
@@ -79,7 +79,7 @@ Go2 将包名替换为 `go2_description`。广播入口固定只读，传入 `en
 
 两个入口的 `use_rviz` 均默认关闭。建议按任务选择一个窗口，可用 `rviz_config:=/绝对路径/视图.rviz` 覆盖。
 
-- 定位用 `rviz2/localization.rviz`，固定帧为 `camera_init`，初始化地面之前就能检查 `/cloud_registered`、`/Odometry` 和 `/path`。机器人模型需等两棵 TF 树连通。
+- 定位用 `rviz2/localization.rviz`。G1 默认以 `odom` 为固定帧，启动状态广播并等待自动初始化完成后，机器人模型和点云会一起显示。初始化前若只看雷达，可临时将固定帧切到 `camera_init`。Go2 仍默认使用 `camera_init`。
 - 高程用 `ros2 launch g1_description elevation.launch.py use_rviz:=true`，加载 `rviz2/elevation.rviz`。固定帧为 `odom`，自动开启调试点云，可显式传 `publish_debug_cloud:=false` 关闭。等待地面初始化后检查采样点与原始场景的重合情况。
 
 机型包通过 [共享启动代码](../../../robots/legged_description/legged_description/launch.py) 传入文件路径。直接调用通用 `legged_mapping` 定位入口时必须提供 `config_file` 和 `sensors` 两个文件路径，通用 `legged_elevation` 入口只要求 `config_file`。通用入口不再解析 `robot`。
@@ -91,7 +91,9 @@ Go2 将包名替换为 `go2_description`。广播入口固定只读，传入 `en
 - `fast_lio_config` 可填 FAST-LIO 配置目录中的文件名或绝对路径，当前机型选用 `mid360.yaml`。换雷达时同时核对内部外参。可用 `preprocess_blind` 覆盖最小距离，默认 0.5 米。`auto_init_on_startup:=auto` 使用机型默认值。
 - `elevation.yaml` 使用 ROS 参数格式，必填 `frame_id` 和 `body_frame`。通过 `sensor_frame`、`accepted_cloud_frames`、`cloud_topic`、`output_topic` 和 `odom_frame` 对接数据源。地图参数为 `map_resolution`、`map_length` 和 `enable_visibility_cleanup`。
 
-G1 默认等候手动初始化。仅在 RL 未激活、静态站立且双脚落地时执行下列命令。服务返回表示请求已接收，等待重新采样静止 IMU 后的第一条 `/odom`。Go2 默认自动初始化，可用 `auto_init_on_startup:=false` 关闭。
+G1 和 Go2 默认自动初始化。启动定位前确保 RL 未激活、机器人静止站立且足底接地。桥接节点检查 IMU 静止状态，无法判断足底是否实际接地。悬挂调试时请传入 `auto_init_on_startup:=false`。
+
+仅在关闭自动初始化或需要重设原点时，才在静止落地、RL 未激活的条件下调用下方服务。请求受理后等待第一条 `/odom`。
 
 ```bash
 ros2 service call /robot_odom_bridge/reset_odom std_srvs/srv/Trigger '{}'
@@ -101,7 +103,7 @@ ros2 topic hz /height_scan
 
 在 RViz2 设固定帧为 `odom`，比较 `/cloud_registered` 和 `/legged_elevation/debug_cloud`。平地最低足底应接近零，G1 站立躯干高度约 0.83 m。检查转腰时根节点位置与速度。单独清图可调用 `/legged_elevation/clear_map`。
 
-高程节点按点云事件发布。G1 配置为 21×33，Go2 配置为 11×17。仅使用平地输入的策略不会消费这些数据。通过 `config_file:=/绝对路径/参数.yaml` 修改采样参数，下例使用 Evolution 的前移窗口。策略必须同步修改 `center_offset_xy`。这里仅覆盖其高程输入，未接入 Goal。
+高程节点按点云事件发布。G1 配置为 21×33，Go2 配置为 11×17。仅使用平地输入的策略不会消费这些数据。通过 `config_file:=/绝对路径/参数.yaml` 修改采样参数，G1 默认采用下方 Evolution 窗口，沿躯干朝向前移 1 米，纵向覆盖 −0.6 至 2.6 米。AMP Perceptive 使用 `[0.0, 0.0]`。感知配置和策略的 `center_offset_xy` 必须一致。这里仅覆盖其高程输入，未接入 Goal。
 
 ```yaml
 legged_elevation:
@@ -114,6 +116,8 @@ legged_elevation:
     resolution: 0.1
     max_invalid_ratio: 0.30
 ```
+
+用 `ros2 topic echo /legged_elevation/valid_ratio` 查看采样窗口中已观测且高度有限的格点比例（`std_msgs/msg/Float32`，0 到 1）。每次计算覆盖率都会发布，低于 70% 时仍发布比例，但不发布该帧高度和调试点云。若因 TF 缺失等原因未进入采样，则没有新比例。
 
 按机型配置 `body_boxes`，在 `body_frame` 下每六个连续浮点数表示一个包围盒的最小 XYZ 和最大 XYZ。未配置包围盒或填写空数组时只过滤非有限点。即使补全后的高度均为有限数，窗口内未观测或无效的格点占比超过 `max_invalid_ratio` 仍会拒发该帧。
 

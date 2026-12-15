@@ -4,14 +4,14 @@
 
 ## 前置条件
 
-按[本地依赖说明](../../../third_party/README.md#unitree-sim2sim)构建 ROS 工作区，并在仓库根目录执行 `./scripts/setup_unitree_sim.sh`。使用手柄时，在 `third_party/unitree_mujoco/simulate/config.yaml` 中设置 `use_joystick: 1`。
+按[本地依赖说明](../../../third_party/README.md#unitree-sim2sim)构建 ROS 工作区，并在仓库根目录执行 `./scripts/setup/unitree_sim.sh`。使用手柄时，在 `third_party/unitree_mujoco/simulate/config.yaml` 中设置 `use_joystick: 1`。
 
 ## 启动仿真器
 
 在仓库根目录执行以下命令，默认场景为 `scene.xml`。
 
 ```bash
-./scripts/run_unitree_sim.sh go2
+./scripts/sim/run_unitree.sh go2
 ```
 
 ## 启动 Go2 控制栈
@@ -19,7 +19,7 @@
 另开一个 Bash 或 Zsh 终端，在仓库根目录加载只使用本机回环接口的仿真环境。默认域为 1，若已设置 `ROS_DOMAIN_ID`，请确认与仿真器一致。
 
 ```bash
-source scripts/env_unitree_sim.sh
+source scripts/sim/env_unitree.sh
 ros2 launch go2_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 

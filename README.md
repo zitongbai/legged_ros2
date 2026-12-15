@@ -18,16 +18,21 @@ Modular ROS 2 Humble framework for synchronous ONNX RL policy deployment on legg
 
 | Path | Responsibility |
 | --- | --- |
-| `core/legged_msgs` | Custom interface messages (`HeightScan.msg`, `RLDiagnostics.msg`) |
+| `core/legged_msgs` | Custom interface messages (`HeightScan.msg`, `RLDiagnostics.msg`, `SimLowState.msg`, `SimLowCmd.msg`) |
 | `core/legged_ros2_control` | Vendor-agnostic `LeggedSystemInterface` base class, `joy_mapping`, and `legged_teleop_node` |
 | `core/legged_ros2_controller` | `LeggedController` base class, zero-allocation `JointInterface`, and `StaticController` (stand on both robots, sit on Go2) |
 | `core/legged_rl_controller` | Pure C++ `legged_rl_core` engine + thin `LeggedRLController` ROS 2 plugin + `gtest` suite |
-| `hardware/legged_unitree_hardware` | Unitree Go2/G1 `SystemInterface` plugins, CRC, Joy bridges, and shared `bringup.launch.py` |
+| `hardware/legged_sim_hardware` | Named joint and IMU transport between ros2_control and simulation |
+| `sim/legged_mujoco_sim` | [MuJoCo 4.1.0 flat-ground simulation for G1 and Go2](docs/mujoco4.md) |
+| `hardware/legged_unitree_hardware` | Unitree Go2/G1 `SystemInterface` plugins, CRC, Joy bridges, `unitree_lidar` service management and shared `bringup.launch.py` |
 | `perception/legged_mapping` | FAST-LIO input configuration and ground-aligned odometry bridge |
 | `perception/legged_elevation` | GPU elevation mapping and height-scan integration |
 | `robots/{go2,g1,legged}_description` | URDF/Xacro, launch entry points, controller/teleop YAML, and RL policy bundles |
 | `tools/legged_keyboard_teleop` | Keyboard teleop utility for switching controllers and sending `/cmd_vel` |
-| `scripts/` | Reproducible third-party, vendor message, perception, and Unitree Sim2Sim setup/run scripts |
+| `tools/unitree_mjcf/` | Regenerate G1 Rev 1.0 and Go2 MJCF from local Xacro and policy defaults |
+| `scripts/setup/` | Install individual dependencies and build the optional perception and simulation stacks |
+| `scripts/sim/` | Run Unitree MuJoCo and load the simulation environment in Bash or Zsh |
+| `test/` | Cross-package launch and Livox SDK integration tests |
 | `third_party/` | Local untracked vendor checkouts & runtimes (`COLCON_IGNORE` tracked; managed via `deps.repos`, `unitree_sim.repos`, and `scripts/`) |
 
 ---
@@ -38,31 +43,51 @@ Run all commands from your ROS 2 workspace root (e.g., `~/deploy_ws`) after inst
 
 ```bash
 # 1. Install ONNX Runtime into third_party/onnxruntime/ (auto-detects x86_64 / aarch64)
-src/legged_ros2/scripts/setup_third_party.sh
+src/legged_ros2/scripts/setup/onnxruntime.sh
 
 # 2. Fetch and build pinned Unitree ROS 2 message packages into workspace install/
-src/legged_ros2/scripts/build_unitree_msgs.sh
+src/legged_ros2/scripts/setup/unitree_msgs.sh
 
-# 3. Build this repository's packages
+# 3. Prepare MuJoCo 4 and the robot meshes
+src/legged_ros2/scripts/setup/mujoco4.sh
+src/legged_ros2/scripts/setup/mujoco_models.py
+
+# 4. Build this repository's packages
 source /opt/ros/humble/setup.bash
 colcon build --symlink-install
 
-# 4. Run unit tests and linters
+# 5. Run unit tests and linters
+source install/local_setup.bash
 AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 colcon test --return-code-on-test-failure
 colcon test-result --verbose
+python3 -m pytest -q src/legged_ros2/test src/legged_ros2/tools/legged_calibration/test
 ```
 
+For a hardware-only build, skip `mujoco4.sh` and append `--cmake-args -DBUILD_MUJOCO_SIM=OFF` to the build command. Run `mujoco_models.py` before building to include the G1 meshes in RViz.
 For offline installation or custom ONNX Runtime paths, see [third_party/README.md](third_party/README.md).
 
 ---
 
 ## Common Workflows
 
-### 1. Read-Only Bringup (Safe Check Without Hardware Output)
+### MuJoCo 4 with ros2_control
+
+Start one robot in a dedicated localhost domain. The initial pose stays held until you [activate the controllers and release the hold](docs/mujoco4.md#启动与控制).
 
 ```bash
 source /opt/ros/humble/setup.bash
-source install/setup.bash
+source install/local_setup.bash
+export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=193
+ros2 launch g1_description bringup_sim.launch.py
+# For Go2, use go2_description in place of g1_description.
+```
+
+### 1. Read-Only Bringup (Safe Check Without Hardware Output)
+
+For real hardware, source the environment in each Bash or Zsh terminal. It uses the workspace's Unitree messages and CycloneDDS on domain 0. The interface defaults to `enp8s0`. Pass a different interface name as the first argument if needed.
+
+```bash
+source src/legged_ros2/scripts/real/env_unitree.sh
 ros2 launch go2_description bringup_rl.launch.py enable_lowlevel_write:=false
 # Or for 29-DOF G1:
 ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=false
@@ -73,21 +98,21 @@ ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=false
 Set up the self-contained Unitree MuJoCo simulator (MuJoCo 3.3.6 + `unitree_sdk2` + `unitree_mujoco` inside `third_party/`):
 
 ```bash
-src/legged_ros2/scripts/setup_unitree_sim.sh
+src/legged_ros2/scripts/setup/unitree_sim.sh
 ```
 
 Then run in separate terminals:
 
 ```bash
 # Terminal 1: Start MuJoCo simulator (G1 29-DOF with optional elastic band)
-src/legged_ros2/scripts/run_unitree_sim.sh g1 --elastic-band
+src/legged_ros2/scripts/sim/run_unitree.sh g1 --elastic-band
 
 # Terminal 2: Start ROS 2 control stack over CycloneDDS loopback
-source src/legged_ros2/scripts/env_unitree_sim.sh
+source src/legged_ros2/scripts/sim/env_unitree.sh
 ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=true
 
 # Terminal 3: Switch controllers and command velocity
-source src/legged_ros2/scripts/env_unitree_sim.sh
+source src/legged_ros2/scripts/sim/env_unitree.sh
 ros2 control switch_controllers --activate stand_static_controller
 ros2 control switch_controllers --deactivate stand_static_controller --activate rl_controller
 ros2 topic echo /rl_controller/diagnostics
@@ -108,10 +133,12 @@ See [Keyboard Teleop Guide](docs/zh/usage/keyboard-teleop.md).
 ### 4. Perception, Localization & GPU Elevation
 
 ```bash
-src/legged_ros2/scripts/build_perception.sh
+src/legged_ros2/scripts/setup/perception.sh
+# Optional GPU elevation environment
+src/legged_ros2/scripts/setup/elevation_venv.sh
 ```
 
-G1 and Go2 default to the local Livox driver. Stop the G1 onboard lidar service before starting the local driver. To keep the onboard service running, pass `sensors:=unitree` to both G1 sensor and localization launches. Neither launch switches robot services. Each robot description exposes `localization.launch.py` and `elevation.launch.py` with optional `use_rviz:=true`.
+G1 and Go2 default to the local Livox driver. After sourcing the workspace, check the G1 onboard service with `ros2 run legged_unitree_hardware unitree_lidar status`. Stop the G1 onboard lidar service before starting the local driver. To keep the onboard service running, pass `sensors:=unitree` to both G1 sensor and localization launches. Neither launch switches robot services. Each robot description exposes `localization.launch.py` and `elevation.launch.py` with optional `use_rviz:=true`.
 
 See [Localization, GPU Elevation & Offline Calibration](docs/zh/mapping/perception.md) and [Mapping Guide](docs/mapping.md).
 

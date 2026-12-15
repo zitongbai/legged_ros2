@@ -35,8 +35,14 @@ Before installing Legged ROS2, make sure the following prerequisites are ready:
 2. **Install ONNX Runtime** using the host architecture. See [local dependencies](../third_party/README.md) for the offline option and pinned vendor sources.
    ```bash
    cd ~/legged_ws/src/legged_ros2
-   scripts/setup_third_party.sh
+   scripts/setup/onnxruntime.sh
+   scripts/setup/mujoco4.sh
+   scripts/setup/mujoco_models.py
    ```
+   The last two scripts prepare [MuJoCo 4 simulation](mujoco4.md). For hardware-only builds, skip both and append `--cmake-args -DBUILD_MUJOCO_SIM=OFF` to the build command.
+
+   If your Unitree workspace does not provide `unitree_api`, `unitree_go` and `unitree_hg`, run `scripts/setup/unitree_msgs.sh` from the repository root to build the pinned message packages. The installed lidar service tool uses `unitree_api`.
+
 3. **Install dependencies** with `rosdep`:
    ```bash
    cd ~/legged_ws

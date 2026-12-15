@@ -16,7 +16,7 @@ This file applies to the entire `legged_ros2` repository—a ROS 2 Humble, `ros2
 | `core/legged_ros2_control` | Vendor-agnostic `LeggedSystemInterface`, canonical `/joy` mapping, and `legged_teleop_node` |
 | `core/legged_ros2_controller` | `LeggedController` base class, zero-allocation `JointInterface`, and `StaticController` |
 | `core/legged_rl_controller` | Pure C++ `legged_rl_core` library, thin `LeggedRLController` ROS 2 plugin, and `gtest` suite |
-| `hardware/legged_unitree_hardware` | Unitree Go2/G1 `SystemInterface` plugins, CRC, Joy bridges, and shared `bringup.launch.py` |
+| `hardware/legged_unitree_hardware` | Unitree Go2/G1 `SystemInterface` plugins, CRC, Joy bridges, `unitree_lidar` service management and shared `bringup.launch.py` |
 | `perception/legged_mapping` | FAST-LIO input configuration and ground-aligned odometry bridge + tests |
 | `perception/legged_elevation` | GPU elevation mapping and height-scan integration |
 | `robots/{go2,g1,legged}_description` | URDF/Xacro, launch files, controller/teleop YAML, and RL policy bundles |
@@ -31,22 +31,27 @@ This file applies to the entire `legged_ros2` repository—a ROS 2 Humble, `ros2
 
 ## Build & Test
 
-`third_party/COLCON_IGNORE` is tracked in Git so plain `colcon build` only builds this repository's packages. Third-party dependencies are installed/built via dedicated scripts in `scripts/`.
+`third_party/COLCON_IGNORE` is tracked in Git so plain `colcon build` only builds this repository's packages. Third-party dependencies are installed/built via dedicated scripts in `scripts/setup/`. Keep `deps.repos` and `unitree_sim.repos` at the repository root. Each setup script imports only its own dependencies. Simulation launch and environment scripts live in `scripts/sim/`.
+
+Keep cross-package integration tests in `test/`. Run package-local tests with `colcon test`, including the mocked Unitree lidar service tests in `hardware/legged_unitree_hardware/test/`. Verify the installed CLI offline with `ros2 run legged_unitree_hardware unitree_lidar --help`.
 
 ### First-Time Dependency Setup (from `<workspace_root>`)
 
 ```bash
 # ONNX Runtime (auto-detects x86_64/aarch64; supports --tarball for offline use)
-src/legged_ros2/scripts/setup_third_party.sh
+src/legged_ros2/scripts/setup/onnxruntime.sh
 
 # Pinned Unitree ROS 2 message packages (unitree_api, unitree_go, unitree_hg)
-src/legged_ros2/scripts/build_unitree_msgs.sh
+src/legged_ros2/scripts/setup/unitree_msgs.sh
 
 # Optional: Unitree MuJoCo Sim2Sim (MuJoCo 3.3.6 + unitree_sdk2 + unitree_mujoco)
-src/legged_ros2/scripts/setup_unitree_sim.sh
+src/legged_ros2/scripts/setup/unitree_sim.sh
 
 # Optional: Perception stack (Livox-SDK2, livox_ros_driver2, FAST_LIO)
-src/legged_ros2/scripts/build_perception.sh
+src/legged_ros2/scripts/setup/perception.sh
+
+# Optional GPU elevation venv and smoke test
+src/legged_ros2/scripts/setup/elevation_venv.sh
 ```
 
 ### Standard Build & Test (from `<workspace_root>`)
@@ -60,6 +65,8 @@ colcon build --symlink-install
 source /opt/ros/humble/setup.bash
 AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 colcon test --return-code-on-test-failure
 colcon test-result --verbose
+source install/local_setup.bash
+python3 -m pytest -q src/legged_ros2/test src/legged_ros2/tools/legged_calibration/test
 ```
 
 - For fast iteration on RL code, use `--packages-up-to legged_rl_controller` for build and `--packages-select legged_rl_controller` for test.
@@ -94,10 +101,10 @@ ros2 launch go2_description bringup_rl.launch.py enable_lowlevel_write:=false
 **Unitree MuJoCo Sim2Sim (G1 29-DOF):**
 ```bash
 # Terminal 1
-src/legged_ros2/scripts/run_unitree_sim.sh g1 --elastic-band
+src/legged_ros2/scripts/sim/run_unitree.sh g1 --elastic-band
 
 # Terminal 2
-source src/legged_ros2/scripts/env_unitree_sim.sh
+source src/legged_ros2/scripts/sim/env_unitree.sh
 ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=true
 ```
 

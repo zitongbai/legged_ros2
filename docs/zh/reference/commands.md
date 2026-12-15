@@ -10,17 +10,16 @@ source path/to/unitree_ros2/setup_local.sh
 source install/setup.bash
 ```
 
-实机：
+实机环境（Bash 或 Zsh，默认网卡 `enp8s0`，可传入其他网卡名）
 
 ```bash
-source path/to/unitree_ros2/setup.sh
-source install/setup.bash
+source src/legged_ros2/scripts/real/env_unitree.sh
 ```
 
-仿真：
+仿真环境（Bash 或 Zsh）
 
 ```bash
-export ROS_DOMAIN_ID=1
+source src/legged_ros2/scripts/sim/env_unitree.sh
 ```
 
 ## 构建
@@ -46,8 +45,10 @@ colcon build --symlink-install --packages-up-to go2_description
 ## 测试
 
 ```bash
-colcon test --packages-select legged_mapping
+AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 colcon test --return-code-on-test-failure
 colcon test-result --verbose
+source install/local_setup.bash
+python3 -m pytest -q src/legged_ros2/test src/legged_ros2/tools/legged_calibration/test
 ```
 
 ## Go2 启动

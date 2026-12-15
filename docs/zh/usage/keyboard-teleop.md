@@ -8,23 +8,23 @@
 
 下面三个 Bash 或 Zsh 终端都从仓库根目录启动。仅在确认隔离的本机仿真域中启用低层写入。仿真器默认使用域 1 和回环接口 `lo`。如果已设置 `ROS_DOMAIN_ID`，请确保它和仿真器一致。
 
-**终端 1** 启动一台仿真机器人。Go2 使用 `./scripts/run_unitree_sim.sh go2`，G1 使用以下命令。
+**终端 1** 启动一台仿真机器人。Go2 使用 `./scripts/sim/run_unitree.sh go2`，G1 使用以下命令。
 
 ```bash
-./scripts/run_unitree_sim.sh g1 --elastic-band
+./scripts/sim/run_unitree.sh g1 --elastic-band
 ```
 
 **终端 2** 启动对应的控制栈。Go2 将下方的 `g1_description` 替换为 `go2_description`。关闭手柄遥控，避免多个节点同时发布速度。
 
 ```bash
-source scripts/env_unitree_sim.sh
+source scripts/sim/env_unitree.sh
 ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=true enable_teleop:=false
 ```
 
 **终端 3** 在下列两条命令中选择与控制栈对应的一条。机型参数只用于选择本地配置，通信目标由 ROS 域和命名空间决定。需要交互式终端，建议至少 55 列、17 行。
 
 ```bash
-source scripts/env_unitree_sim.sh
+source scripts/sim/env_unitree.sh
 ros2 run legged_keyboard_teleop keyboard_teleop g1
 # Go2 使用下面这条
 # ros2 run legged_keyboard_teleop keyboard_teleop go2

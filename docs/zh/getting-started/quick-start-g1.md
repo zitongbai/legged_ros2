@@ -33,6 +33,8 @@ g1_description/launch/elevation.launch.py
 
 ## 查看模型
 
+G1 的 RViz 和 MJCF 共用一套 STL 文件。首次构建前，在工作空间根目录运行 `src/legged_ros2/scripts/setup/mujoco_models.py` 准备网格，无需安装 MuJoCo。若已构建，准备网格后重新构建 `g1_description`。
+
 ```bash
 source /opt/ros/humble/setup.bash
 source ~/legged_ws/install/setup.bash
@@ -81,27 +83,27 @@ ros2 launch g1_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 **终端 1** 启动 G1 29 自由度场景。弹力带可以在控制器就绪前托住机器人。
 
 ```bash
-./scripts/run_unitree_sim.sh g1 --elastic-band
+./scripts/sim/run_unitree.sh g1 --elastic-band
 ```
 
 **终端 2** 启动控制栈。使用命令行发送速度时，关闭手柄节点，避免它不断发布零速度覆盖指令。使用手柄时保留默认的 `enable_teleop:=true`。
 
 ```bash
-source scripts/env_unitree_sim.sh
+source scripts/sim/env_unitree.sh
 ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=true enable_teleop:=false
 ```
 
 **终端 3** 无手柄时推荐打开[键盘遥控面板](../usage/keyboard-teleop.md)，按 `1` 站立，落地后按 `3` 切换 RL，解除支撑后用 WASD 移动。弹力带仍在 MuJoCo 窗口操作。
 
 ```bash
-source scripts/env_unitree_sim.sh
+source scripts/sim/env_unitree.sh
 ros2 run legged_keyboard_teleop keyboard_teleop g1
 ```
 
 如果选择手动发送命令，请先退出键盘面板。确认两个广播器均为 active，运动控制器为 inactive。看到 `/lowstate` 持续更新后按 Ctrl+C 结束频率检查，再激活站立控制器。
 
 ```bash
-source scripts/env_unitree_sim.sh
+source scripts/sim/env_unitree.sh
 ros2 control list_controllers
 ros2 topic hz /lowstate
 ros2 control switch_controllers --activate stand_static_controller

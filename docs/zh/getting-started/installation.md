@@ -105,8 +105,14 @@ git clone https://github.com/zitongbai/legged_ros2.git
 
 ```bash
 cd ~/legged_ws/src/legged_ros2
-scripts/setup_third_party.sh
+scripts/setup/onnxruntime.sh
+scripts/setup/mujoco4.sh
+scripts/setup/mujoco_models.py
 ```
+
+最后两个脚本用于[准备 MuJoCo 4 仿真](../../mujoco4.md)。只构建实机环境时可跳过这两个脚本，并在下方的构建命令后加 `--cmake-args -DBUILD_MUJOCO_SIM=OFF`。
+
+如果已有的宇树工作区没有提供 `unitree_api`、`unitree_go` 和 `unitree_hg`，可在仓库根目录运行 `scripts/setup/unitree_msgs.sh`。它只从 `deps.repos` 选取 `unitree_ros2`，将三个消息包编译到当前工作区。雷达服务管理工具依赖 `unitree_api`。
 
 ## 构建 legged_ws
 
@@ -134,35 +140,35 @@ colcon build --symlink-install --packages-up-to go2_description
 
 ## 定位和高程图依赖
 
-按[原生构建和运行指南](../mapping/perception.md)使用 `scripts/build_perception.sh` 和 `scripts/setup_elevation_venv.sh`。
+按[感知指南](../mapping/perception.md)运行 `scripts/setup/perception.sh` 编译定位依赖。需要 GPU 高程图时再单独运行 `scripts/setup/elevation_venv.sh`。
 
 ## 运行环境脚本
 
 本地运行时根据场景手动 source 对应环境。
 
-仿真/本地：
+使用仓库自带的 Unitree MuJoCo 时，先运行一次 `scripts/setup/unitree_sim.sh`。仿真器和 ROS 节点使用独立终端。下列命令从仓库根目录执行，兼容 Bash 和 Zsh。
 
 ```bash
-source ~/unitree_ros2/setup_local.sh
-source ~/legged_ws/install/setup.bash
-export ROS_DOMAIN_ID=1
+# 终端 1
+./scripts/sim/run_unitree.sh go2
+
+# 终端 2
+source scripts/sim/env_unitree.sh
 ```
 
-实机：
+实机使用仓库内编译的 Unitree 消息包。每个 Bash 或 Zsh 终端从仓库根目录加载一次，默认使用网卡 `enp8s0` 和 ROS 域 0。
 
 ```bash
-source ~/unitree_ros2/setup.sh
-source ~/legged_ws/install/setup.bash
+source scripts/real/env_unitree.sh
 ```
 
-如果 CycloneDDS 需要绑定指定网卡，可以设置：
+如果连接机器人的网卡名为 `eth0`，改用下面的命令。
 
 ```bash
-export NET_IF=eth0
-export CYCLONEDDS_URI="<CycloneDDS><Domain><General><Interfaces><NetworkInterface name=\"${NET_IF}\" priority=\"default\" multicast=\"default\" /></Interfaces></General></Domain></CycloneDDS>"
+source scripts/real/env_unitree.sh eth0
 ```
 
-将 `eth0` 替换为连接机器人网络的网卡名。
+脚本只设置当前终端环境，不启动节点。实机与仿真请使用不同的终端。
 
 ## 验证安装
 
