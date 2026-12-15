@@ -1,0 +1,12 @@
+<mujoco>
+  <include file="lighting.xml"/>
+  <statistic center="1.903296 0 0" extent="3.9"/>
+  <visual>
+    <global azimuth="125" elevation="-30"/>
+  </visual>
+  <worldbody>
+    <geom type="box" name="floor" pos="0 0 -0.8841" size="57 57 0.05" material="ground"/>
+    <geom type="box" name="surface" pos="0 0 -0.305" size="7 7 0.25" material="ground"/>
+    <include file="tracks/rough.xml"/>
+  </worldbody>
+</mujoco>

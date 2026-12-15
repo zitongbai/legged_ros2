@@ -206,6 +206,21 @@ def test_simulation_launch(plan, package):
     assert real.findtext(".//param[@name='enable_lowlevel_write']").lower() == 'false'
 
 
+@pytest.mark.parametrize('scene', [
+    'slope', 'stairs_up_down', 'rough', 'platforms',
+    'stepping_stones_horizontal', 'stepping_stones_random_height', 'stepping_stones_up_down',
+    'pallets_horizontal', 'pallets_random_height', 'pallets_up_down',
+])
+def test_standalone_terrain(plan, scene):
+    sim = dict(plan('g1_description', 'bringup_sim', scene=scene))
+    arena = Path(sim['legged_mujoco_sim'][0]['scene'])
+    assert arena == share('legged_mujoco_sim') / f'scenes/arena_{scene}.xml'
+    track = f'tracks/{scene}.xml'
+    for path in (arena, arena.with_name('arena_training.xml')):
+        assert track in {inc.attrib['file'] for inc in ET.parse(path).iter('include')}
+    assert (arena.parent / track).is_file()
+
+
 def test_simulation_scene_and_profiles(plan, package, tmp_path):
     sim = dict(plan(package, 'bringup_sim', scene='stairs', perception='height_scan'))
     params, = sim['legged_mujoco_sim']
@@ -225,7 +240,7 @@ def test_simulation_scene_and_profiles(plan, package, tmp_path):
 
 
 def test_sim_height_visualization(plan, package, tmp_path):
-    args = dict(scene='flat', perception='height_scan')
+    args = dict(scene='training', perception='height_scan')
     sim = dict(plan(package, 'bringup_sim', **args))
     assert not sim['legged_mujoco_sim'][0]['show_height_scan']
     assert 'rviz2' not in sim

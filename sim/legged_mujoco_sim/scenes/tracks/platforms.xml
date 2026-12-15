@@ -1,0 +1,5 @@
+<mujoco>
+  <frame name="platforms">
+    <geom name="platforms_platform" type="box" pos="1.5660632 0.0556482 0.0833333" size="0.7042287 2.2735958 0.0833333" quat="0.9998317 0 0 0.0183475" rgba="0.84 0.58 0.34 1"/>
+  </frame>
+</mujoco>

@@ -1,0 +1,33 @@
+<mujoco>
+  <frame name="pallets_up_down">
+    <geom name="pallets_up_down_surface_0" type="box" pos="0.0013783 0.1220065 -0.1" size="0.125 0.75 0.1" quat="0.9999983 0 0 -0.0018261" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_1" type="box" pos="0.0009871 -0.1220839 -0.1" size="0.125 0.75 0.1" quat="0.9999983 0 0 -0.0018261" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_2" type="box" pos="0.1993825 0.1311082 -0.1" size="0.125 0.75 0.1" quat="0.9999597 0 0 -0.0089731" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_3" type="box" pos="0.6295396 0.0579999 -0.0166198" size="0.1138889 0.75 0.1" quat="0.9998743 0.0032216 -0.0149617 -0.0041332" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_4" type="box" pos="1.0723126 0.1597972 0.0667044" size="0.1138889 0.75 0.1" quat="0.9995566 -0.0101313 0.0092721 -0.0264209" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_5" type="box" pos="1.5269859 0.0161055 0.1500191" size="0.1138889 0.75 0.1" quat="0.9994324 0.0059175 0.0077705 -0.0322405" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_6" type="box" pos="2.0227302 0.0810483 0.2334225" size="0.1138889 0.75 0.1" quat="0.9983473 -0.0092314 0.0189855 -0.0534503" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_7" type="box" pos="2.5030998 -0.080008 0.3166944" size="0.1138889 0.75 0.1" quat="0.9984081 -0.0032347 -0.0113147 -0.055162" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_8" type="box" pos="3.0087946 -0.0455318 0.4000622" size="0.1138889 0.75 0.1" quat="0.997294 -0.0100809 -0.0144665 -0.0713709" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_9" type="box" pos="3.4530962 -0.2114673 0.4834046" size="0.1138889 0.75 0.1" quat="0.9973789 0.0155259 0.0107332 -0.0698497" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_10" type="box" pos="3.8502692 -0.1598635 0.5666666" size="0.125 0.75 0.1" quat="0.9968231 0 0 -0.079647" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_11" type="box" pos="4.0287565 -0.3588293 0.5666666" size="0.125 0.75 0.1" quat="0.997426 0 0 -0.071703" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_12" type="box" pos="4.1275605 -0.1615662 0.5666666" size="0.125 0.75 0.1" quat="0.9983135 0 0 -0.0580529" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_start" type="box" pos="0 0 -0.1" size="0.5 0.5 0.1" material="landing"/>
+    <geom name="pallets_up_down_middle" type="box" pos="4.1375736 -0.2724995 0.5666666" size="0.5 0.5 0.1" quat="0.9999894 0 0 0.0046109" material="landing"/>
+    <geom name="pallets_up_down_surface_13" type="box" pos="4.1378723 -0.1504472 0.5666666" size="0.125 0.75 0.1" quat="0.9999806 0 0 0.0062312" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_14" type="box" pos="4.1396571 -0.3945353 0.5666666" size="0.125 0.75 0.1" quat="0.9999806 0 0 0.0062312" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_15" type="box" pos="4.3782592 -0.4012362 0.5666666" size="0.125 0.75 0.1" quat="0.9997779 0 0 0.0210763" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_16" type="box" pos="4.7969115 -0.3163116 0.4715415" size="0.1138889 0.75 0.1" quat="0.9994096 -0.0108945 0.021119 0.0248147" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_17" type="box" pos="5.2620399 -0.3890894 0.3762641" size="0.1138889 0.75 0.1" quat="0.9985811 0.0065655 -0.0180348 0.0496723" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_18" type="box" pos="5.7190821 -0.2294936 0.2810705" size="0.1138889 0.75 0.1" quat="0.9981663 -0.0089929 -0.0225745 0.0554391" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_19" type="box" pos="6.2180022 -0.2778151 0.185776" size="0.1138889 0.75 0.1" quat="0.9971453 -0.001321 -0.0175294 0.0734319" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_20" type="box" pos="6.6837104 -0.1046922 0.0905371" size="0.1138889 0.75 0.1" quat="0.9972438 -0.007921 -0.0155605 0.0721106" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_21" type="box" pos="7.181397 -0.1339364 -0.0047023" size="0.1138889 0.75 0.1" quat="0.996399 0.013941 0.0101944 0.0830102" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_22" type="box" pos="7.606878 0.0350787 -0.1" size="0.1138889 0.75 0.1" quat="0.9969705 0 0 0.0777802" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_23" type="box" pos="7.9515169 -0.0376699 -0.1" size="0.125 0.75 0.1" quat="0.9959092 0 0 0.0903598" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_surface_24" type="box" pos="8.0595425 0.1809519 -0.1" size="0.125 0.75 0.1" quat="0.9959889 0 0 0.0894774" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_up_down_surface_25" type="box" pos="8.15291 -0.0342877 -0.1" size="0.125 0.75 0.1" quat="0.997618 0 0 0.0689802" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_up_down_goal" type="box" pos="8.1561371 0.0775895 -0.1" size="0.5 0.5 0.1" quat="0.9989173 0 0 0.0465205" material="landing"/>
+  </frame>
+</mujoco>

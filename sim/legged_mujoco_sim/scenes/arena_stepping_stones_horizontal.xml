@@ -1,0 +1,11 @@
+<mujoco>
+  <include file="lighting.xml"/>
+  <statistic center="1.572278 0 0" extent="3.9"/>
+  <visual>
+    <global azimuth="125" elevation="-30"/>
+  </visual>
+  <worldbody>
+    <geom type="box" name="floor" pos="0 0 -2.061" size="57 57 0.05" material="ground"/>
+    <include file="tracks/stepping_stones_horizontal.xml"/>
+  </worldbody>
+</mujoco>

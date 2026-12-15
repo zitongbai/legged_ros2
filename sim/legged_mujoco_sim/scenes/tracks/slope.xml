@@ -1,0 +1,9 @@
+<mujoco>
+  <frame name="slope">
+    <geom name="slope_start" type="box" pos="-0.1748876 0 -0.25" size="1.0251124 1.5 0.25" material="landing"/>
+    <geom name="slope_middle" type="box" pos="4.9084822 0 0.3826661" size="1.0926373 1.5 0.25" material="landing"/>
+    <geom name="slope_ramp_0" type="box" pos="2.3643305 0 0.1696341" size="1.5161779 1.5 0.15" quat="0.994483 0 -0.104898 0" material="tread"/>
+    <geom name="slope_goal" type="box" pos="10.059377 0 -0.25" size="1.0926373 1.5 0.25" material="landing"/>
+    <geom name="slope_ramp_1" type="box" pos="7.4526337 0 0.1696341" size="1.5161779 1.5 0.15" quat="0.994483 0 0.104898 0" material="alternate"/>
+  </frame>
+</mujoco>

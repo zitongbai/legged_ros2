@@ -1,0 +1,17 @@
+<mujoco>
+  <frame name="stepping_stones_horizontal">
+    <geom name="stepping_stones_horizontal_surface_0" type="box" pos="0.626545 0.057368 -0.5026281" size="0.17 0.12 0.5" quat="0.9999913 0 0 -0.0041827" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_horizontal_surface_1" type="box" pos="1.0890829 0.1248885 -0.5012619" size="0.1511111 0.1066667 0.5" quat="0.9996484 0 0 -0.0265167" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_horizontal_surface_2" type="box" pos="1.4947583 0.0116888 -0.5012141" size="0.1511111 0.1066667 0.5" quat="0.9994815 0 0 -0.032197" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_horizontal_surface_3" type="box" pos="2.0638438 0.065653 -0.5019465" size="0.1511111 0.1066667 0.5" quat="0.9985597 0 0 -0.053651" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_horizontal_surface_4" type="box" pos="2.4628378 -0.1020668 -0.5036061" size="0.1511111 0.1066667 0.5" quat="0.9984789 0 0 -0.055136" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_horizontal_surface_5" type="box" pos="2.9562481 -0.019539 -0.5030032" size="0.1511111 0.1066667 0.5" quat="0.9974588 0 0 -0.0712455" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_horizontal_surface_6" type="box" pos="3.4550203 -0.2147143 -0.5042819" size="0.17 0.12 0.5" quat="0.9975688 0 0 -0.0696888" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_horizontal_start" type="box" pos="0 0 -0.5" size="0.5 0.5 0.5" material="landing"/>
+    <geom name="stepping_stones_horizontal_goal" type="box" pos="4.1375736 -0.2724995 -0.5011166" size="0.5 0.5 0.5" quat="0.9999894 0 0 0.0046109" material="landing"/>
+    <geom name="stepping_stones_horizontal_distractors_0" type="box" pos="2.1252421 0.6353796 -0.5135191" size="0.1511111 0.1066667 0.5" quat="0.9985597 0 0 -0.053651" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_horizontal_distractors_1" type="box" pos="2.4039458 -0.6336908 -0.5005617" size="0.1511111 0.1066667 0.5" quat="0.9984789 0 0 -0.055136" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_horizontal_distractors_2" type="box" pos="2.8613697 -0.6803136 -0.470488" size="0.1511111 0.1066667 0.5" quat="0.9974588 0 0 -0.0712455" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_horizontal_distractors_3" type="box" pos="1.1248735 0.7990443 -0.4886927" size="0.1511111 0.1066667 0.5" quat="0.9996484 0 0 -0.0265167" rgba="0.52 0.55 0.59 1"/>
+  </frame>
+</mujoco>

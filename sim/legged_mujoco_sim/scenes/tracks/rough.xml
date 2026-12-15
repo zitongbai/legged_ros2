@@ -1,0 +1,30 @@
+<mujoco>
+  <frame name="rough">
+    <geom name="rough_start" type="box" pos="-0.2179285 0 -0.25" size="0.9820716 0.9 0.25" material="landing"/>
+    <geom name="rough_goal" type="box" pos="5.0086737 0 -0.25" size="1.0536754 0.9 0.25" material="landing"/>
+    <geom name="rough_tiles_0" type="box" pos="0.9689871 -0.5909922 -0.0949437" size="0.2194285 0.32 0.1" quat="0.9986136 0.0450681 -0.0271714 0.0012262" material="tread"/>
+    <geom name="rough_tiles_1" type="box" pos="0.9721318 -0.0099805 -0.1299757" size="0.2194285 0.32 0.1" quat="0.9978248 -0.0499186 -0.043002 -0.0021512" material="alternate"/>
+    <geom name="rough_tiles_2" type="box" pos="0.9644412 0.6072741 -0.0850387" size="0.2194285 0.32 0.1" quat="0.999328 0.036394 -0.0043569 0.0001587" material="tread"/>
+    <geom name="rough_tiles_3" type="box" pos="1.3719704 -0.6076724 -0.1044983" size="0.2194285 0.32 0.1" quat="0.9981156 -0.0383458 -0.0478703 -0.001839" material="alternate"/>
+    <geom name="rough_tiles_4" type="box" pos="1.3548428 0.0040764 -0.1156629" size="0.2194285 0.32 0.1" quat="0.9990705 0.0203716 0.0379797 -0.0007744" material="tread"/>
+    <geom name="rough_tiles_5" type="box" pos="1.3611728 0.6092017 -0.0695047" size="0.2194285 0.32 0.1" quat="0.998919 0.046056 0.0062987 -0.0002904" material="alternate"/>
+    <geom name="rough_tiles_6" type="box" pos="1.7671506 -0.5998471 -0.0920245" size="0.2194285 0.32 0.1" quat="0.9995692 0.0007641 -0.029339 2.24e-05" material="tread"/>
+    <geom name="rough_tiles_7" type="box" pos="1.755626 0.0098906 -0.1187133" size="0.2194285 0.32 0.1" quat="0.9983692 0.0494938 0.0284128 -0.0014085" material="alternate"/>
+    <geom name="rough_tiles_8" type="box" pos="1.7715285 0.5907355 -0.1167565" size="0.2194285 0.32 0.1" quat="0.9975984 -0.0463112 -0.0514496 -0.0023885" material="tread"/>
+    <geom name="rough_tiles_9" type="box" pos="2.1643493 -0.604158 -0.1014964" size="0.2194285 0.32 0.1" quat="0.9995621 -0.0207894 -0.021053 -0.0004379" material="alternate"/>
+    <geom name="rough_tiles_10" type="box" pos="2.1622594 0.0063467 -0.0802333" size="0.2194285 0.32 0.1" quat="0.9994396 0.0317477 -0.0106012 0.0003368" material="tread"/>
+    <geom name="rough_tiles_11" type="box" pos="2.1693797 0.5976279 -0.1084879" size="0.2194285 0.32 0.1" quat="0.9988597 -0.0118487 -0.0462444 -0.0005485" material="alternate"/>
+    <geom name="rough_tiles_12" type="box" pos="2.5659162 -0.6022288 -0.1197057" size="0.2194285 0.32 0.1" quat="0.9993387 -0.0111379 -0.0346115 -0.0003858" material="tread"/>
+    <geom name="rough_tiles_13" type="box" pos="2.5607745 -0.0045369 -0.1118668" size="0.2194285 0.32 0.1" quat="0.9997031 -0.0226892 -0.0088839 -0.0002016" material="alternate"/>
+    <geom name="rough_tiles_14" type="box" pos="2.5507698 0.6074987 -0.1255259" size="0.2194285 0.32 0.1" quat="0.9984433 0.0374881 0.0412697 -0.0015496" material="tread"/>
+    <geom name="rough_tiles_15" type="box" pos="2.9473756 -0.5946616 -0.0868237" size="0.2194285 0.32 0.1" quat="0.9982622 0.0266651 0.0525316 -0.0014032" material="alternate"/>
+    <geom name="rough_tiles_16" type="box" pos="2.9509379 0.0034886 -0.072608" size="0.2194285 0.32 0.1" quat="0.999248 0.0174354 0.0346288 -0.0006042" material="tread"/>
+    <geom name="rough_tiles_17" type="box" pos="2.9643416 0.5938847 -0.1325523" size="0.2194285 0.32 0.1" quat="0.9990038 -0.0305748 -0.0324891 -0.0009943" material="alternate"/>
+    <geom name="rough_tiles_18" type="box" pos="3.363803 -0.6088276 -0.0912282" size="0.2194285 0.32 0.1" quat="0.9983899 -0.0441528 -0.0355764 -0.0015733" material="tread"/>
+    <geom name="rough_tiles_19" type="box" pos="3.3472256 0.0011777 -0.0814612" size="0.2194285 0.32 0.1" quat="0.9988541 0.0058821 0.0474946 -0.0002797" material="alternate"/>
+    <geom name="rough_tiles_20" type="box" pos="3.3528647 0.6032256 -0.0935273" size="0.2194285 0.32 0.1" quat="0.9996845 0.0161269 0.0192543 -0.0003106" material="tread"/>
+    <geom name="rough_tiles_21" type="box" pos="3.7552809 -0.6050255 -0.1123376" size="0.2194285 0.32 0.1" quat="0.999683 -0.025135 0.001446 3.64e-05" material="alternate"/>
+    <geom name="rough_tiles_22" type="box" pos="3.7540971 -0.0030462 -0.0816748" size="0.2194285 0.32 0.1" quat="0.9998568 -0.0152325 0.0073671 0.0001122" material="tread"/>
+    <geom name="rough_tiles_23" type="box" pos="3.7642866 0.6073474 -0.0809551" size="0.2194285 0.32 0.1" quat="0.9983675 0.0367265 -0.0437132 0.0016081" material="alternate"/>
+  </frame>
+</mujoco>

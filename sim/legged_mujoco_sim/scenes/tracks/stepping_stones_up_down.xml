@@ -1,0 +1,29 @@
+<mujoco>
+  <frame name="stepping_stones_up_down">
+    <geom name="stepping_stones_up_down_surface_0" type="box" pos="0.626545 0.057368 -0.5" size="0.1511111 0.1066667 0.5" quat="0.9999913 0 0 -0.0041827" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_up_down_surface_1" type="box" pos="1.0742197 0.1617736 -0.4047619" size="0.1511111 0.1066667 0.5" quat="0.9996484 0 0 -0.0265167" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_up_down_surface_2" type="box" pos="1.5285009 0.0148726 -0.3095238" size="0.1511111 0.1066667 0.5" quat="0.9994815 0 0 -0.032197" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_up_down_surface_3" type="box" pos="2.0266198 0.0826886 -0.2142857" size="0.1511111 0.1066667 0.5" quat="0.9985597 0 0 -0.053651" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_up_down_surface_4" type="box" pos="2.500876 -0.0792373 -0.1190476" size="0.1511111 0.1066667 0.5" quat="0.9984789 0 0 -0.055136" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_up_down_surface_5" type="box" pos="3.0060531 -0.0433145 -0.0238095" size="0.1511111 0.1066667 0.5" quat="0.9974588 0 0 -0.0712455" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_up_down_surface_6" type="box" pos="3.4550203 -0.2147143 0.0714286" size="0.1511111 0.1066667 0.5" quat="0.9975688 0 0 -0.0696888" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_up_down_start" type="box" pos="0 0 -0.5" size="0.5 0.5 0.5" material="landing"/>
+    <geom name="stepping_stones_up_down_middle" type="box" pos="4.1375736 -0.2724995 0.1666667" size="0.5 0.5 0.5" quat="0.9999894 0 0 0.0046109" material="landing"/>
+    <geom name="stepping_stones_up_down_distractors_0" type="box" pos="2.088018 0.6524151 -0.2258583" size="0.1511111 0.1066667 0.5" quat="0.9985597 0 0 -0.053651" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_up_down_distractors_1" type="box" pos="2.441984 -0.6108612 -0.1160031" size="0.1511111 0.1066667 0.5" quat="0.9984789 0 0 -0.055136" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_up_down_distractors_2" type="box" pos="2.5643547 0.4937896 -0.0951909" size="0.1511111 0.1066667 0.5" quat="0.9984789 0 0 -0.055136" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_up_down_distractors_3" type="box" pos="2.9111746 -0.704089 0.0087057" size="0.1511111 0.1066667 0.5" quat="0.9974588 0 0 -0.0712455" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_up_down_surface_7" type="box" pos="4.8010787 -0.3140292 0.0714286" size="0.1511111 0.1066667 0.5" quat="0.9996974 0 0 0.0246" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_up_down_surface_8" type="box" pos="5.2585033 -0.3905798 -0.0238095" size="0.1511111 0.1066667 0.5" quat="0.9987703 0 0 0.0495776" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_up_down_surface_9" type="box" pos="5.7144757 -0.2279486 -0.1190476" size="0.1511111 0.1066667 0.5" quat="0.9984486 0 0 0.0556809" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_up_down_surface_10" type="box" pos="6.214487 -0.2778091 -0.2142857" size="0.1511111 0.1066667 0.5" quat="0.9972961 0 0 0.0734884" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_up_down_surface_11" type="box" pos="6.6804927 -0.1033368 -0.3095238" size="0.1511111 0.1066667 0.5" quat="0.9973861 0 0 0.0722562" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_up_down_surface_12" type="box" pos="7.1836599 -0.1365453 -0.404762" size="0.1511111 0.1066667 0.5" quat="0.9965366 0 0 0.0831548" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_up_down_surface_13" type="box" pos="7.606878 0.0350787 -0.4999999" size="0.17 0.12 0.5" quat="0.9969705 0 0 0.0777802" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_up_down_goal" type="box" pos="8.1561371 0.0775895 -0.4999999" size="0.5 0.5 0.5" quat="0.9989173 0 0 0.0465205" material="landing"/>
+    <geom name="stepping_stones_up_down_distractors_4" type="box" pos="4.8305636 -0.9127725 0.0981891" size="0.1511111 0.1066667 0.5" quat="0.9996974 0 0 0.0246" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_up_down_distractors_5" type="box" pos="6.1304934 0.2890269 -0.2258584" size="0.1511111 0.1066667 0.5" quat="0.9972961 0 0 0.0734884" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_up_down_distractors_6" type="box" pos="6.7575868 -0.6326277 -0.3064793" size="0.1511111 0.1066667 0.5" quat="0.9973861 0 0 0.0722562" rgba="0.52 0.55 0.59 1"/>
+    <geom name="stepping_stones_up_down_distractors_7" type="box" pos="6.5973944 0.4671753 -0.2856672" size="0.1511111 0.1066667 0.5" quat="0.9973861 0 0 0.0722562" rgba="0.52 0.55 0.59 1"/>
+  </frame>
+</mujoco>

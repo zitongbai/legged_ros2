@@ -1,0 +1,19 @@
+<mujoco>
+  <frame name="pallets_random_height">
+    <geom name="pallets_random_height_surface_0" type="box" pos="0.0014252 0.1220475 -0.1" size="0.125 0.75 0.1" quat="0.9999985 0 0 0.0017179" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_random_height_surface_1" type="box" pos="0.0009574 -0.1220471 -0.1" size="0.125 0.75 0.1" quat="0.9999985 0 0 0.0017179" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_random_height_surface_2" type="box" pos="0.2360283 -0.1295396 -0.1013566" size="0.125 0.75 0.1" quat="0.9998031 0 0 0.0198428" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_random_height_surface_3" type="box" pos="0.6707428 -0.0407893 -0.0756046" size="0.125 0.75 0.1" quat="0.9997205 0 0 0.0236423" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_random_height_surface_4" type="box" pos="1.1539362 -0.1226921 -0.0468267" size="0.125 0.75 0.1" quat="0.9989747 0 0 0.0452717" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_random_height_surface_5" type="box" pos="1.6308847 0.0456398 -0.0662553" size="0.125 0.75 0.1" quat="0.9986832 0 0 0.051301" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_random_height_surface_6" type="box" pos="2.1612855 -0.0039738 -0.1285525" size="0.125 0.75 0.1" quat="0.9973244 0 0 0.0731034" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_random_height_surface_7" type="box" pos="2.6612988 0.1726405 -0.0677659" size="0.125 0.75 0.1" quat="0.9976978 0 0 0.0678162" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_random_height_surface_8" type="box" pos="3.1950372 0.1413599 -0.0920595" size="0.125 0.75 0.1" quat="0.9963887 0 0 0.0849097" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_random_height_surface_9" type="box" pos="3.6868089 0.3244431 -0.0701913" size="0.125 0.75 0.1" quat="0.9967957 0 0 0.0799894" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_random_height_surface_10" type="box" pos="4.1360224 0.2874393 -0.1013704" size="0.125 0.75 0.1" quat="0.9958612 0 0 0.0908867" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_random_height_surface_11" type="box" pos="4.3854898 0.4817692 -0.1004155" size="0.125 0.75 0.1" quat="0.9967032 0 0 0.0811339" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_random_height_surface_12" type="box" pos="4.495118 0.2810974 -0.1004155" size="0.125 0.75 0.1" quat="0.9966571 0 0 0.0816978" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_random_height_start" type="box" pos="0 0 -0.1" size="0.5 0.5 0.1" material="landing"/>
+    <geom name="pallets_random_height_goal" type="box" pos="4.4841169 0.3926705 -0.1004155" size="0.5 0.5 0.1" quat="0.9978632 0 0 0.0653379" material="landing"/>
+  </frame>
+</mujoco>

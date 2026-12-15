@@ -1,0 +1,13 @@
+<mujoco>
+  <frame name="stepping_stones_random_height">
+    <geom name="stepping_stones_random_height_surface_0" type="box" pos="0.663094 -0.0476466 -0.4962162" size="0.1416667 0.1 0.5" quat="0.9998002 0 0 0.0199902" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_random_height_surface_1" type="box" pos="1.1197931 -0.1284122 -0.5539342" size="0.1416667 0.1 0.5" quat="0.9989883 0 0 0.0449718" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_random_height_surface_2" type="box" pos="1.5772459 0.0300073 -0.4544323" size="0.1416667 0.1 0.5" quat="0.9986947 0 0 0.0510765" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_random_height_surface_3" type="box" pos="2.0767761 -0.0244621 -0.5473682" size="0.1416667 0.1 0.5" quat="0.9976243 0 0 0.0688891" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_random_height_surface_4" type="box" pos="2.544371 0.1457054 -0.459985" size="0.1416667 0.1 0.5" quat="0.9977087 0 0 0.0676566" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_random_height_surface_5" type="box" pos="3.0472105 0.1078583 -0.4926393" size="0.1416667 0.1 0.5" quat="0.9969095 0 0 0.078559" rgba="0.35 0.73 0.76 1"/>
+    <geom name="stepping_stones_random_height_surface_6" type="box" pos="3.4719933 0.2755722 -0.5031933" size="0.17 0.12 0.5" quat="0.9973186 0 0 0.0731824" rgba="0.46 0.84 0.83 1"/>
+    <geom name="stepping_stones_random_height_start" type="box" pos="0 0 -0.5" size="0.5 0.5 0.5" material="landing"/>
+    <geom name="stepping_stones_random_height_goal" type="box" pos="4.0216211 0.3130161 -0.5014161" size="0.5 0.5 0.5" quat="0.9991212 0 0 0.0419141" material="landing"/>
+  </frame>
+</mujoco>

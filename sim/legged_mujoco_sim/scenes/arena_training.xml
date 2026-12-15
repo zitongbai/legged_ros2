@@ -1,0 +1,78 @@
+<mujoco>
+  <include file="lighting.xml"/>
+  <statistic center="0 0 0.4" extent="19"/>
+  <visual>
+    <global azimuth="90" elevation="-60"/>
+  </visual>
+  <worldbody>
+    <!-- Only the central aisle and flat lanes are at Z=0. Leave the gaps below the stepping stones and pallets open. -->
+    <geom name="floor" type="plane" pos="0 0 -2.5" size="0 0 0.05" material="ground"/>
+    <geom name="aisle" type="box" pos="0 0 -0.125" size="2 12 0.125" material="ground"/>
+    <geom name="rear" type="box" pos="-8 0 -0.125" size="6 1.85 0.125" material="ground"/>
+    <geom name="back_wall_l" type="box" pos="-12.675 6.425 -0.125" size="1.325 4.575 0.125" material="ground"/>
+    <geom name="back_wall_r" type="box" pos="-12.675 -6.425 -0.125" size="1.325 4.575 0.125" material="ground"/>
+    <geom name="left_edge" type="box" pos="-6.675 10.825 -0.125" size="4.675 1.175 0.125" material="ground"/>
+    <geom name="right_edge" type="box" pos="-6.675 -10.825 -0.125" size="4.675 1.175 0.125" material="ground"/>
+    <geom name="stairs_deck" type="box" pos="8.5 8.8 -0.125" size="6.5 3.2 0.125" material="ground"/>
+    <geom name="platform_deck" type="box" pos="8.5 -8.425 -0.125" size="6.5 3.575 0.125" material="ground"/>
+    <geom name="rough_base" type="box" pos="8.5 -3.5 -0.18" size="6.5 1.35 0.125" material="ground"/>
+    <geom name="far_walk" type="box" pos="14.6759 1.725 -0.125" size="0.3241 3.875 0.125" material="ground"/>
+    <geom name="slope_floor" type="box" pos="8.1759 -0.125 -1.7811" size="6.1759 2.025 0.125" material="ground"/>
+    <geom name="stairs_floor" type="box" pos="8.1759 3.75 -2.1246" size="6.1759 1.85 0.125" material="ground"/>
+    <geom name="stepping_stones_up_down_floor" type="box" pos="-6.675 3.05 -1.4218" size="4.675 1.2 0.125" material="ground"/>
+    <geom name="stepping_stones_horizontal_floor" type="box" pos="-6.675 5.5 -2.136" size="4.675 1.25 0.125" material="ground"/>
+    <geom name="stepping_stones_random_height_floor" type="box" pos="-6.675 8.2 -0.9285" size="4.675 1.45 0.125" material="ground"/>
+    <geom name="pallets_up_down_floor" type="box" pos="-6.675 -3.05 -1.5269" size="4.675 1.2 0.125" material="ground"/>
+    <geom name="pallets_horizontal_floor" type="box" pos="-6.675 -5.5 -1.619" size="4.675 1.25 0.125" material="ground"/>
+    <geom name="pallets_random_height_floor" type="box" pos="-6.675 -8.2 -0.5372" size="4.675 1.45 0.125" material="ground"/>
+    <frame pos="3.2 0 0">
+      <include file="tracks/slope.xml"/>
+    </frame>
+    <frame pos="3.2 3.8 0">
+      <include file="tracks/stairs_up_down.xml"/>
+    </frame>
+    <frame name="stairs" pos="1 7.3 0">
+      <geom type="box" pos="1.20 0 0.05" size="0.20 0.85 0.05" rgba="0.52 0.62 0.70 1"/>
+      <geom type="box" pos="1.60 0 0.10" size="0.20 0.85 0.10" rgba="0.63 0.73 0.81 1"/>
+      <geom type="box" pos="2.60 0 0.15" size="0.80 0.85 0.15" rgba="0.52 0.62 0.70 1"/>
+    </frame>
+    <frame pos="3.2 -3.5 0">
+      <include file="tracks/rough.xml"/>
+    </frame>
+    <frame pos="2 -7.5 0">
+      <include file="tracks/platforms.xml"/>
+    </frame>
+    <frame pos="-2.5 3 0" quat="0 0 0 1">
+      <include file="tracks/stepping_stones_up_down.xml"/>
+    </frame>
+    <frame pos="-2.5 5.5 0" quat="0 0 0 1">
+      <include file="tracks/stepping_stones_horizontal.xml"/>
+    </frame>
+    <frame pos="-2.5 8 0" quat="0 0 0 1">
+      <include file="tracks/stepping_stones_random_height.xml"/>
+    </frame>
+    <frame pos="-2.5 -3 0" quat="0 0 0 1">
+      <include file="tracks/pallets_up_down.xml"/>
+    </frame>
+    <frame pos="-2.5 -5.5 0" quat="0 0 0 1">
+      <include file="tracks/pallets_horizontal.xml"/>
+    </frame>
+    <frame pos="-2.5 -8 0" quat="0 0 0 1">
+      <include file="tracks/pallets_random_height.xml"/>
+    </frame>
+    <frame name="landmarks">
+      <geom type="box" pos="-13 0 1.35" size="0.12 3.6 1.35" rgba="0.49 0.59 0.68 1"/>
+      <geom type="box" pos="-12.3 3.6 0.9" size=".8 .12 .9" rgba="0.49 0.59 0.68 1"/>
+      <geom type="box" pos="-12.3 -3.6 0.9" size=".8 .12 .9" rgba="0.49 0.59 0.68 1"/>
+      <geom type="box" pos="8 11.5 1.1" size="3 0.12 1.1" rgba="0.49 0.59 0.68 1"/>
+      <geom type="box" pos="-4.8 11.5 0.9" size="2.6 0.12 0.9" rgba="0.49 0.59 0.68 1"/>
+      <geom type="box" pos="14.7 -6.1 1.15" size=".12 1.15 1.15" rgba="0.49 0.59 0.68 1"/>
+      <geom type="box" pos="-4.3 1.7 1.1" size=".18 .18 1.1" rgba="0.88 0.48 0.20 1"/>
+      <geom type="box" pos="-7.5 -1.65 .85" size=".2 .2 .85" rgba="0.88 0.48 0.20 1"/>
+      <geom type="box" pos="-9.6 1.45 .4" size=".55 .35 .4" rgba="0.88 0.48 0.20 1"/>
+      <geom type="box" pos="9.6 -8 .6" size=".42 .6 .6" rgba="0.88 0.48 0.20 1"/>
+      <geom type="box" pos="-3 -10.5 .9" size=".2 .2 .9" rgba="0.88 0.48 0.20 1"/>
+      <geom type="box" pos="6.3 -10.7 1.15" size=".2 .2 1.15" rgba="0.88 0.48 0.20 1"/>
+    </frame>
+  </worldbody>
+</mujoco>

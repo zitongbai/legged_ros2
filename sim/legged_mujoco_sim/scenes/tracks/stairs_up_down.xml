@@ -1,0 +1,21 @@
+<mujoco>
+  <frame name="stairs_up_down">
+    <geom name="stairs_up_down_start" type="box" pos="-0.1648881 0 -0.25" size="1.0351119 1.5 0.25" material="landing"/>
+    <geom name="stairs_up_down_middle" type="box" pos="4.7231307 0 0.6566667" size="1.2779882 1.5 0.25" material="landing"/>
+    <geom name="stairs_up_down_steps_0" type="box" pos="1.0455752 0 -0.3866667" size="0.1953514 1.5 0.5" material="tread"/>
+    <geom name="stairs_up_down_steps_1" type="box" pos="1.4162779 0 -0.2733333" size="0.1953514 1.5 0.5" material="alternate"/>
+    <geom name="stairs_up_down_steps_2" type="box" pos="1.7869808 0 -0.16" size="0.1953514 1.5 0.5" material="tread"/>
+    <geom name="stairs_up_down_steps_3" type="box" pos="2.1576836 0 -0.0466667" size="0.1953514 1.5 0.5" material="alternate"/>
+    <geom name="stairs_up_down_steps_4" type="box" pos="2.5283861 0 0.0666667" size="0.1953514 1.5 0.5" material="tread"/>
+    <geom name="stairs_up_down_steps_5" type="box" pos="2.8990889 0 0.18" size="0.1953514 1.5 0.5" material="alternate"/>
+    <geom name="stairs_up_down_steps_6" type="box" pos="3.2697917 0 0.2933334" size="0.1953514 1.5 0.5" material="tread"/>
+    <geom name="stairs_up_down_goal" type="box" pos="9.8640261 0 -0.2500001" size="1.2879882 1.5 0.25" material="landing"/>
+    <geom name="stairs_up_down_steps_7" type="box" pos="6.1764703 0 0.2933334" size="0.1953514 1.5 0.5" material="alternate"/>
+    <geom name="stairs_up_down_steps_8" type="box" pos="6.547173 0 0.18" size="0.1953514 1.5 0.5" material="tread"/>
+    <geom name="stairs_up_down_steps_9" type="box" pos="6.9178759 0 0.0666667" size="0.1953514 1.5 0.5" material="alternate"/>
+    <geom name="stairs_up_down_steps_10" type="box" pos="7.2885784 0 -0.0466667" size="0.1953514 1.5 0.5" material="tread"/>
+    <geom name="stairs_up_down_steps_11" type="box" pos="7.6592812 0 -0.1599999" size="0.1953514 1.5 0.5" material="alternate"/>
+    <geom name="stairs_up_down_steps_12" type="box" pos="8.029984 0 -0.2733334" size="0.1953514 1.5 0.5" material="tread"/>
+    <geom name="stairs_up_down_steps_13" type="box" pos="8.4006868 0 -0.3866666" size="0.1953514 1.5 0.5" material="alternate"/>
+  </frame>
+</mujoco>

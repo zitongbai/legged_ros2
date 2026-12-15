@@ -1,0 +1,19 @@
+<mujoco>
+  <frame name="pallets_horizontal">
+    <geom name="pallets_horizontal_surface_0" type="box" pos="0.0014242 0.1220444 -0.1" size="0.125 0.75 0.1" quat="0.9999987 0 0 0.0016203" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_horizontal_surface_1" type="box" pos="0.0009581 -0.1220497 -0.1" size="0.125 0.75 0.1" quat="0.9999987 0 0 0.0016203" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_horizontal_surface_2" type="box" pos="0.2394883 -0.1309507 -0.1020376" size="0.125 0.75 0.1" quat="0.9998644 0 0 0.0164662" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_horizontal_surface_3" type="box" pos="0.6484384 -0.0523601 -0.1011086" size="0.1166667 0.75 0.1" quat="0.9994399 -0.0209523 0.0163614 0.0203292" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_horizontal_surface_4" type="box" pos="1.1324141 -0.130091 -0.1011942" size="0.1166667 0.75 0.1" quat="0.9988361 -0.0135202 -0.0116493 0.04481" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_horizontal_surface_5" type="box" pos="1.56869 0.0283895 -0.1025804" size="0.1166667 0.75 0.1" quat="0.9986489 -0.0041196 0.0084588 0.0511061" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_horizontal_surface_6" type="box" pos="2.0992046 -0.0167937 -0.1018654" size="0.1166667 0.75 0.1" quat="0.9971648 0.0210015 0.0234078 0.0683617" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_horizontal_surface_7" type="box" pos="2.5253561 0.1437959 -0.1011554" size="0.1166667 0.75 0.1" quat="0.9976968 0.0035902 -0.0030548 0.0676668" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_horizontal_surface_8" type="box" pos="3.0278009 0.1035565 -0.1015077" size="0.1166667 0.75 0.1" quat="0.9968913 -0.0060098 -0.0006546 0.0785565" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_horizontal_surface_9" type="box" pos="3.4719933 0.2755722 -0.1031933" size="0.125 0.75 0.1" quat="0.9973186 0 0 0.0731824" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_horizontal_surface_10" type="box" pos="3.8159467 0.1996485 -0.1014161" size="0.125 0.75 0.1" quat="0.9963152 0 0 0.0857668" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_horizontal_surface_11" type="box" pos="3.9259838 0.4172648 -0.1014161" size="0.125 0.75 0.1" quat="0.9963908 0 0 0.0848841" rgba="0.78 0.52 0.27 1"/>
+    <geom name="pallets_horizontal_surface_12" type="box" pos="4.0173624 0.2011733 -0.1014161" size="0.125 0.75 0.1" quat="0.9979255 0 0 0.0643795" rgba="0.92 0.71 0.43 1"/>
+    <geom name="pallets_horizontal_start" type="box" pos="0 0 -0.1" size="0.5 0.5 0.1" material="landing"/>
+    <geom name="pallets_horizontal_goal" type="box" pos="4.0216211 0.3130161 -0.1014161" size="0.5 0.5 0.1" quat="0.9991212 0 0 0.0419141" material="landing"/>
+  </frame>
+</mujoco>
