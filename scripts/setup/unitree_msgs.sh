@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -eo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ws="$(cd "$root/../.." && pwd)"
 tp="$root/third_party"
 
@@ -18,8 +18,11 @@ yaml.safe_dump({"repositories": {"unitree_ros2": repo}}, sys.stdout)
 ' "$root/deps.repos" | vcs import --skip-existing "$tp"
 fi
 
-source /opt/ros/humble/setup.bash
 cd "$ws"
+source /opt/ros/humble/setup.bash
+if [[ -n "${UNITREE_SETUP:-}" ]]; then
+  source "$UNITREE_SETUP"
+fi
 colcon build --symlink-install \
   --base-paths "$tp/unitree_ros2/cyclonedds_ws/src/unitree" \
   --packages-select unitree_api unitree_go unitree_hg \

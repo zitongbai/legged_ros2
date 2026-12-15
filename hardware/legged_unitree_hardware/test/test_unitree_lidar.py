@@ -1,14 +1,10 @@
 """Simulate Unitree's inverted switch/status convention without any robot access."""
 
-from pathlib import Path
-import sys
 from unittest.mock import Mock, patch
 
 import pytest
 from unitree_api.msg import Response
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from unitree_lidar import manage, RobotState, SERVICE_LIST, SERVICE_SWITCH  # noqa: E402
+from unitree_lidar import manage, RobotState, SERVICE_LIST, SERVICE_SWITCH
 
 
 @pytest.mark.parametrize('command, before, switch', [('disable', 0, 0), ('enable', 1, 1)])

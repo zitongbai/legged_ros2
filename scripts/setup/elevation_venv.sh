@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd)
+root=$(cd "$(dirname "$0")/../.." && pwd)
 ws=$(cd "$root/../.." && pwd)
 venv=$(realpath -m "${LEGGED_ELEVATION_VENV:-$ws/.venv_elevation}")
 case "$venv/" in

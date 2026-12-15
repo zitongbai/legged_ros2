@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-base="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/third_party"
+base="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/third_party"
 build="$base/unitree_mujoco/simulate/build"
 robot="${1:-g1}"
 usage="Usage: $0 [g1|go2] [scene.xml] [--elastic-band] [extra args...]"
@@ -14,7 +14,7 @@ esac
 if (( $# )); then shift; fi
 if (( $# )) && [[ "$1" != -* ]]; then scene="$1"; shift; fi
 if [[ ! -x "$build/unitree_mujoco" ]]; then
-  echo "Run scripts/setup_unitree_sim.sh first." >&2
+  echo "Run scripts/setup/unitree_sim.sh first." >&2
   exit 1
 fi
 

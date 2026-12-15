@@ -18,7 +18,7 @@ def elevation(context):
     venv = Path(LaunchConfiguration('venv_path').perform(context)).expanduser().resolve()
     site = venv / 'lib/python3.10/site-packages'
     if not (site / 'elevation_mapping_cupy').is_dir():
-        raise RuntimeError(f'Run scripts/setup_elevation_venv.sh for {venv}')
+        raise RuntimeError(f'Run scripts/setup/elevation_venv.sh for {venv}')
     env = {
         'PYTHONPATH': os.pathsep.join([str(site), os.getenv('PYTHONPATH', '')]),
         'PYTHONNOUSERSITE': '1',

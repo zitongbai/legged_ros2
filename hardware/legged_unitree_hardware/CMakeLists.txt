@@ -40,8 +40,14 @@ if(TARGET g1_system_interface)
   ament_target_dependencies(g1_secondary_imu_node rclcpp sensor_msgs unitree_hg)
   install(TARGETS g1_secondary_imu_node DESTINATION lib/${PROJECT_NAME})
 endif()
+install(PROGRAMS scripts/unitree_lidar.py
+  DESTINATION lib/${PROJECT_NAME}
+  RENAME unitree_lidar)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 if(BUILD_TESTING)
+  find_package(ament_cmake_pytest REQUIRED)
+  ament_add_pytest_test(test_unitree_lidar test/test_unitree_lidar.py
+    APPEND_ENV PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/scripts)
   find_package(ament_lint_auto REQUIRED)
   set(ament_cmake_copyright_FOUND TRUE)
   set(ament_cmake_cpplint_FOUND TRUE)

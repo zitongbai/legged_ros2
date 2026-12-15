@@ -15,12 +15,15 @@
   <depend>sensor_msgs</depend>
   <depend>unitree_go</depend>
   <depend>unitree_hg</depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>unitree_api</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>xacro</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
   <export>

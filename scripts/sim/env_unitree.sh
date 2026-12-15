@@ -7,11 +7,11 @@ elif [[ -n "${BASH_VERSION:-}" && "${BASH_SOURCE[0]}" != "$0" ]]; then
   _unitree_shell=bash
   _unitree_file="${BASH_SOURCE[0]}"
 else
-  echo "Use: source scripts/env_unitree_sim.sh in Bash or Zsh" >&2
+  echo "Use: source scripts/sim/env_unitree.sh in Bash or Zsh" >&2
   exit 2
 fi
 
-_unitree_setup="$(builtin cd "$(dirname "$_unitree_file")/../../.." >/dev/null && pwd)/install/setup.$_unitree_shell"
+_unitree_setup="$(builtin cd "$(dirname "$_unitree_file")/../../../.." >/dev/null && pwd)/install/setup.$_unitree_shell"
 unset _unitree_file
 if [[ ! -f "$_unitree_setup" ]]; then
   echo "Missing $_unitree_setup. Build the ROS 2 workspace first." >&2

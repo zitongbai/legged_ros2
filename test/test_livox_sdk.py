@@ -7,7 +7,7 @@ import pytest
 
 
 def test_livox_sdk_keeps_bundled_logger_private():
-    workspace = Path(__file__).resolve().parents[4]
+    workspace = Path(__file__).resolve().parents[3]
     library = workspace / 'install/livox_sdk/lib/liblivox_lidar_sdk_shared.so'
     if not library.exists():
         pytest.skip('Optional Livox SDK has not been built')

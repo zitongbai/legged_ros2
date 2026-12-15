@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
 set -eo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd)
+root=$(cd "$(dirname "$0")/../.." && pwd)
 ws=$(cd "$root/../.." && pwd)
 tp=$root/third_party
 prefix=$ws/install/livox_sdk
 cd "$ws"
 mkdir -p "$tp"
 touch "$tp/COLCON_IGNORE"
-vcs import --skip-existing "$tp" < "$root/deps.repos"
+python3 - "$root/deps.repos" <<'PYTHON' | vcs import --skip-existing "$tp"
+import sys, yaml
+with open(sys.argv[1]) as f:
+    repos = yaml.safe_load(f)['repositories']
+names = ('Livox-SDK2', 'livox_ros_driver2', 'FAST_LIO')
+yaml.safe_dump({'repositories': {name: repos[name] for name in names}}, sys.stdout)
+PYTHON
 git -C "$tp/FAST_LIO" submodule update --init --recursive
 
 export MAKEFLAGS="-j${JOBS:-4}"
 # Keep the SDK's bundled logger isolated from ROS 2's system spdlog.
 cmake -S "$tp/Livox-SDK2" -B build/livox-sdk -DCMAKE_INSTALL_PREFIX="$prefix" \
-  -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--version-script=$root/scripts/livox_sdk.map"
+  -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--version-script=$root/scripts/setup/livox_sdk.map"
 cmake --build build/livox-sdk --target install --parallel "${JOBS:-4}"
 
 build_ros() {
