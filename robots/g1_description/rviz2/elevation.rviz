@@ -1,0 +1,88 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Enabled: true
+  Global Options:
+    Background Color: 27; 34; 44
+    Fixed Frame: odom
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Cell Size: 0.25
+      Plane Cell Count: 24
+      Color: 100; 116; 139
+      Alpha: 0.35
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: false
+      Show Names: false
+      Marker Scale: 0.25
+    - Class: rviz_default_plugins/RobotModel
+      Name: Robot
+      Enabled: true
+      Alpha: 0.8
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Odometry
+      Name: Robot odometry
+      Enabled: true
+      Topic:
+        Value: /odom
+      Keep: 1
+      Covariance:
+        Value: false
+      Shape:
+        Value: Axes
+        Axes Length: 0.25
+        Axes Radius: 0.012
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Registered scan
+      Enabled: true
+      Topic:
+        Value: /cloud_registered
+        Reliability Policy: Best Effort
+      Color Transformer: FlatColor
+      Color: 164; 180; 200
+      Alpha: 0.55
+      Style: Points
+      Size (Pixels): 2
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Height samples
+      Enabled: true
+      Topic:
+        Value: /legged_elevation/debug_cloud
+        Reliability Policy: Best Effort
+      Color Transformer: AxisColor
+      Axis: Z
+      Autocompute Value Bounds:
+        Value: false
+        Min Value: -0.3
+        Max Value: 0.3
+      Style: Spheres
+      Size (m): 0.055
+    - Class: rviz_default_plugins/Pose
+      Name: Scan anchor
+      Enabled: true
+      Topic:
+        Value: /anchor_pose
+      Shape: Axes
+      Axes Length: 0.3
+      Axes Radius: 0.012
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 4.5
+      Pitch: 0.65
+      Yaw: 2.35
+      Target Frame: torso_link

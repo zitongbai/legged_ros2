@@ -9,11 +9,12 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
-from legged_mapping.perception_config import perception_config
 
 
 def elevation(context):
-    config = perception_config(context, 'elevation.yaml')
+    config = Path(LaunchConfiguration('config_file').perform(context)).expanduser().absolute()
+    if not config.is_file():
+        raise FileNotFoundError(f'Missing elevation configuration: {config}')
     venv = Path(LaunchConfiguration('venv_path').perform(context)).expanduser().resolve()
     site = venv / 'lib/python3.10/site-packages'
     if not (site / 'elevation_mapping_cupy').is_dir():
@@ -28,7 +29,7 @@ def elevation(context):
         env['LD_LIBRARY_PATH'] = os.pathsep.join([
             str(nv / 'cuda_nvrtc/lib'), str(nv / 'cuda_runtime/lib'),
             os.getenv('LD_LIBRARY_PATH', '')])
-    parameters = [config]
+    parameters = [str(config)]
     debug = LaunchConfiguration('publish_debug_cloud')
     if debug.perform(context):
         parameters.append({'publish_debug_cloud': ParameterValue(debug, value_type=bool)})
@@ -42,8 +43,7 @@ def generate_launch_description():
     default = os.getenv('LEGGED_ELEVATION_VENV') or str(install.parent / '.venv_elevation')
     return LaunchDescription([
         DeclareLaunchArgument('venv_path', default_value=default),
-        DeclareLaunchArgument('robot', default_value=''),
-        DeclareLaunchArgument('config_file', default_value=''),
+        DeclareLaunchArgument('config_file', description='Elevation ROS parameter YAML path'),
         DeclareLaunchArgument('publish_debug_cloud', default_value=''),
         OpaqueFunction(function=elevation),
     ])

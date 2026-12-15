@@ -1,0 +1,4 @@
+sensors: livox
+description_file: g1_29dof_rev_1_0.urdf.xacro
+rviz_config: g1.rviz
+joy_bridge: g1_joy_bridge_node

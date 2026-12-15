@@ -1,4 +1,3 @@
-sensors: livox
 fast_lio_config: mid360.yaml
 root_frame: pelvis
 anchor_frame: torso_link

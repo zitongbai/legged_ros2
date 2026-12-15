@@ -109,10 +109,9 @@ def test_go2_reference_imu():
     recorder = Recorder(arguments().parse_args([
         '--cad', str(cad), '--robot-imu', '/imu_state_broadcaster/imu']))
     assert recorder.reference == 'imu_link'
-    for mode in ('broadcasters_only', 'static', 'rl'):
-        config = description / 'config/ros2_control' / f'{mode}.yaml'
-        broadcaster = yaml.safe_load(config.read_text())['imu_state_broadcaster']
-        assert broadcaster['ros__parameters']['frame_id'] == recorder.reference
+    config = description / 'config/ros2_control/broadcasters.yaml'
+    broadcaster = yaml.safe_load(config.read_text())['imu_state_broadcaster']
+    assert broadcaster['ros__parameters']['frame_id'] == recorder.reference
 
     msg = Imu()
     msg.header.stamp.sec = 1

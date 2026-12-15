@@ -1,4 +1,3 @@
-sensors: livox
 fast_lio_config: mid360.yaml
 root_frame: base
 anchor_frame: base

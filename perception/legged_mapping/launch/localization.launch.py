@@ -8,18 +8,21 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
-from legged_mapping.lidar_input import fast_lio_inputs, sensor_path
-from legged_mapping.perception_config import perception_config
+from legged_mapping.lidar_input import fast_lio_inputs
 import yaml
 
 
 def localization(context):
-    path = Path(perception_config(context, 'localization.yaml'))
+    path = Path(LaunchConfiguration('config_file').perform(context)).expanduser().absolute()
+    if not path.is_file():
+        raise FileNotFoundError(f'Missing localization configuration: {path}')
     cfg = yaml.safe_load(path.read_text())
     if not isinstance(cfg, dict):
         raise ValueError(f'{path}: expected a localization mapping')
-    selection = LaunchConfiguration('sensors').perform(context) or cfg.get('sensors')
-    inputs = fast_lio_inputs(sensor_path(path, selection))
+    sensors = Path(LaunchConfiguration('sensors').perform(context)).expanduser().absolute()
+    if not sensors.is_file():
+        raise FileNotFoundError(f'Missing sensor profile: {sensors}')
+    inputs = fast_lio_inputs(sensors)
     bridge = {'config_file': str(path), 'imu_topic': inputs['common.imu_topic']}
     auto = LaunchConfiguration('auto_init_on_startup').perform(context).lower()
     if auto not in ('auto', ''):
@@ -48,10 +51,8 @@ def localization(context):
 
 def generate_launch_description():
     return LaunchDescription([
-        DeclareLaunchArgument('robot', default_value=''),
-        DeclareLaunchArgument('config_file', default_value=''),
-        DeclareLaunchArgument('sensors', default_value='',
-                              description='Sensor profile name or YAML path'),
+        DeclareLaunchArgument('config_file', description='Localization YAML path'),
+        DeclareLaunchArgument('sensors', description='Sensor profile YAML path'),
         DeclareLaunchArgument('auto_init_on_startup', default_value='auto'),
         DeclareLaunchArgument('fast_lio_config', default_value=''),
         DeclareLaunchArgument('preprocess_blind', default_value='0.5'),

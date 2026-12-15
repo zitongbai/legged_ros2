@@ -26,8 +26,12 @@ class Keyboard:
         for axis, pair in zip(AXES, ranges):
             if len(pair) != 2 or not all(map(isfinite, pair)) or not pair[0] < 0 < pair[1]:
                 raise ValueError(f'Invalid cmd_vel.range.{axis}, expected [negative, positive]')
+        if not {STAND, RL, 'off'} <= bindings.keys() <= {*MOTION, 'off'}:
+            raise ValueError('Expected stand, RL and off bindings, with optional sit')
         self.modes = {}
         for name in (*MOTION, 'off'):
+            if name not in bindings:
+                continue
             key = bindings[name]
             if not isinstance(key, str) or len(key) != 1 or not key.isascii() or not key.isalnum():
                 raise ValueError(f'Expected one letter or digit for controller_bindings.{name}')

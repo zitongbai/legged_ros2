@@ -15,6 +15,5 @@ legged_keyboard_teleop:
         ang_vel_z: [-1.55, 1.55]
     controller_bindings:
       stand_static_controller: "1"
-      sit_static_controller: "2"
       rl_controller: "3"
       "off": "0"

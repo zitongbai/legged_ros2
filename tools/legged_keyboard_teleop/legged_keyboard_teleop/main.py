@@ -23,7 +23,7 @@ import yaml
 
 from .controller_client import Controllers
 from .dashboard import draw
-from .keyboard import AXES, DIRECTIONS, Keyboard, MOTION, RL, ZERO
+from .keyboard import AXES, DIRECTIONS, Keyboard, RL, ZERO
 
 
 def parse_robot(args):
@@ -54,7 +54,7 @@ def load_keyboard(node, robot):
         keys = Keyboard(
             param('key_timeout_s'), param('speed.default_gear'), param('speed.max_gear'),
             param('cmd_vel.default'), [param(f'cmd_vel.range.{axis}') for axis in AXES],
-            {name: param(f'controller_bindings.{name}') for name in (*MOTION, 'off')})
+            {name: param(f'controller_bindings.{name}') for name in config['controller_bindings']})
         return keys, 1.0 / rate
     except (KeyError, TypeError, ValueError, yaml.YAMLError) as error:
         raise ValueError(f'Invalid keyboard configuration {path}: {error}') from error

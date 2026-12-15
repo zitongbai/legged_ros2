@@ -2,7 +2,10 @@
 
 import curses
 
-from .keyboard import MOTION, RL
+from .keyboard import MOTION, RL, SIT, STAND
+
+
+LABELS = {STAND: 'Stand', SIT: 'Sit', RL: 'RL'}
 
 
 def draw(screen, node, now):
@@ -43,15 +46,16 @@ def draw(screen, node, now):
     color = red if alert else yellow if reason else green
     line(4, '  ' + (reason or 'RL ready'), bold | color)
     line(5, '  ' + ctrl.message, yellow)
-    stand, sit, rl, off = node.keys.modes
-    shortcuts = f'{stand} Stand   {sit} Sit   {rl} RL   {off}'
-    if height < 17 or width < 54:
-        line(6, f'  {shortcuts} Off')
+    compact = height < 17 or width < 54
+    labels = {**LABELS, None: 'Off' if compact else 'Deactivate'}
+    shortcuts = '   '.join(f'{key} {labels[name]}' for key, name in node.keys.modes.items())
+    if compact:
+        line(6, f'  {shortcuts}')
         line(7, '  WASD move   Q/E turn   +/- speed')
         line(8, '  Space stop   Esc quit')
         line(9, '  Enlarge to 55 x 17 for full view', yellow)
     else:
-        line(6, f'  {shortcuts} Deactivate', cyan | bold)
+        line(6, f'  {shortcuts}', cyan | bold)
         line(8, '  W/S  forward / back       A/D  left / right')
         speed = f'{node.keys.gear:2d}/{node.keys.max_gear}'
         line(9, f'  Q/E  turn left / right    +/-  speed  {speed}')

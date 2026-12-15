@@ -1,10 +1,11 @@
 """Exercise the ROS node with a private namespace and capture commands locally."""
 
 from time import monotonic
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from uuid import uuid4
 
-from legged_keyboard_teleop.keyboard import RL, ZERO
+from legged_keyboard_teleop.dashboard import draw
+from legged_keyboard_teleop.keyboard import RL, SIT, ZERO
 from legged_keyboard_teleop.main import Teleop
 from legged_msgs.msg import RLDiagnostics
 import pytest
@@ -92,3 +93,21 @@ def test_timeout_stops_between_publications(teleop):
     assert teleop.command[0] > 0
     teleop.tick(now + 0.31)
     assert teleop.command == ZERO
+
+
+@pytest.mark.parametrize('teleop, has_sit', [('g1', False), ('go2', True)], indirect=['teleop'])
+def test_sit_shortcut_and_dashboard(teleop, has_sit):
+    now = monotonic()
+    screen = Mock()
+    screen.getmaxyx.return_value = (20, 80)
+    with patch('curses.has_colors', return_value=False):
+        draw(screen, teleop, now)
+    shortcuts = next(call.args[2] for call in screen.addnstr.call_args_list if call.args[0] == 6)
+    assert ('2 Sit' in shortcuts) == has_sit
+    assert '1 Stand' in shortcuts and '3 RL' in shortcuts and '0 Deactivate' in shortcuts
+    teleop.controllers.request = Mock()
+    teleop.handle_key('2', now)
+    if has_sit:
+        teleop.controllers.request.assert_called_once_with(SIT, now)
+    else:
+        teleop.controllers.request.assert_not_called()

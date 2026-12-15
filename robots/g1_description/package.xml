@@ -11,6 +11,8 @@
 
   <exec_depend>xacro</exec_depend>
   <exec_depend>legged_description</exec_depend>
+  <exec_depend>legged_mapping</exec_depend>
+  <exec_depend>legged_elevation</exec_depend>
   <exec_depend>legged_unitree_hardware</exec_depend>
   <exec_depend>legged_ros2_control</exec_depend>
   <exec_depend>legged_ros2_controller</exec_depend>

@@ -1,7 +1,5 @@
 """Translate the incoming point layout and timestamps to FAST-LIO parameters."""
 
-from pathlib import Path
-
 from rclpy.validate_topic_name import validate_topic_name
 import yaml
 
@@ -9,16 +7,6 @@ import yaml
 # Type 2 consumes float32 time and uint16 ring. Type 4 expects tag/line instead.
 CLOUD_TYPES = {'livox_custom': 1, 'pointcloud2_xyzir_time': 2}
 TIME_UNITS = {'s': 0, 'ms': 1, 'us': 2, 'ns': 3}
-
-
-def sensor_path(localization, selection):
-    """Resolve a named sibling profile or an explicit file relative to localization."""
-    if not isinstance(selection, str) or not selection.strip():
-        raise ValueError('Select a sensor profile with sensors or sensors:=<path>')
-    path = Path(selection).expanduser()
-    if not path.suffix and len(path.parts) == 1:
-        path = Path('..') / 'sensors' / f'{selection}.yaml'
-    return Path(localization).parent / path
 
 
 def fast_lio_inputs(path):

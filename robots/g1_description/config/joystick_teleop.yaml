@@ -8,7 +8,6 @@ legged_teleop_node:
     controller_bindings:
       # Slot mapping:
       # 1: LB + A
-      # 2: LB + B
       # 3: LB + X
       # 4: LB + Y
       # 5: LS + A
@@ -17,6 +16,5 @@ legged_teleop_node:
       # 8: LS + Y
       # 9: LB + RB (off)
       stand_static_controller: 1
-      sit_static_controller: 2
       rl_controller: 3
       "off": 9

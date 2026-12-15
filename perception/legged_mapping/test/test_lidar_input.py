@@ -5,7 +5,7 @@ import runpy
 from unittest.mock import patch
 
 from launch import LaunchContext
-from legged_mapping.lidar_input import fast_lio_inputs, sensor_path
+from legged_mapping.lidar_input import fast_lio_inputs
 import pytest
 import yaml
 
@@ -22,7 +22,7 @@ def test_launch_inputs(tmp_path, fmt, expected):
     config.parent.mkdir()
     backend = tmp_path / 'backend.yaml'
     backend.write_text('{}')
-    config.write_text(yaml.safe_dump({'sensors': 'onboard', 'fast_lio_config': str(backend)}))
+    config.write_text(yaml.safe_dump({'fast_lio_config': str(backend)}))
     profile = tmp_path / 'sensors' / 'onboard.yaml'
     profile.parent.mkdir()
     profile.write_text(yaml.safe_dump({'lidar': dict(INPUT, cloud_format=fmt)}))
@@ -32,7 +32,7 @@ def test_launch_inputs(tmp_path, fmt, expected):
         localization = runpy.run_path(str(launch))['localization']
     context = LaunchContext()
     context.launch_configurations.update(
-        config_file=str(config), robot='', sensors='', fast_lio_config='',
+        config_file=str(config), sensors=str(profile), fast_lio_config='',
         preprocess_blind='0.5', auto_init_on_startup='auto')
     mapping, bridge = localization(context)
     assert mapping['executable'] == 'fastlio_mapping'
@@ -68,7 +68,5 @@ def test_bad_inputs(tmp_path, override):
 
 
 def test_missing_profile(tmp_path):
-    with pytest.raises(ValueError):
-        sensor_path(tmp_path / 'localization.yaml', '')
     with pytest.raises(FileNotFoundError):
         fast_lio_inputs(tmp_path / 'missing.yaml')

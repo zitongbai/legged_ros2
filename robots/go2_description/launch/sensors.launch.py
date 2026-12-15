@@ -1,21 +1,19 @@
-"""Start the external Livox driver. The robot IMU comes from the IMU broadcaster."""
+"""Start the external Livox driver. The IMU broadcaster provides the robot IMU."""
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
-from launch_ros.substitutions import FindPackageShare
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration
+from legged_description.launch import calibration_arg, defaults, include, share
 
 
 def generate_launch_description():
-    directory = PathJoinSubstitution([FindPackageShare('go2_description'), 'config', 'sensors'])
-    driver = PythonLaunchDescriptionSource(PathJoinSubstitution([
-        FindPackageShare('legged_description'), 'launch', 'livox.launch.py']))
+    package = 'go2_description'
     return LaunchDescription([
-        DeclareLaunchArgument('sensors', default_value='livox', choices=['livox']),
+        DeclareLaunchArgument('sensors', default_value=defaults(package)['sensors'],
+                              choices=['livox']),
         DeclareLaunchArgument('mid360_config', default_value=''),
-        IncludeLaunchDescription(
-            driver,
-            launch_arguments={'sensor_dir': directory,
-                              'mid360_config': LaunchConfiguration('mid360_config')}.items()),
+        calibration_arg(package),
+        include('legged_description', 'livox', sensor_dir=str(share(package) / 'config/sensors'),
+                lidar_extrinsics_file=LaunchConfiguration('lidar_extrinsics_file'),
+                mid360_config=LaunchConfiguration('mid360_config')),
     ])
