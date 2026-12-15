@@ -2,12 +2,15 @@ cmake_minimum_required(VERSION 3.16)
 project(legged_msgs)
 find_package(ament_cmake REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/HeightScan.msg"
   "msg/RLDiagnostics.msg"
-  DEPENDENCIES std_msgs builtin_interfaces)
+  "msg/SimLowState.msg"
+  "msg/SimLowCmd.msg"
+  DEPENDENCIES std_msgs builtin_interfaces sensor_msgs)
 ament_export_dependencies(rosidl_default_runtime)
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

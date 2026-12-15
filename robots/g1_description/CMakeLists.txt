@@ -8,8 +8,18 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 
+# Keep the URDF package://g1_description/meshes URI and reuse the MJCF assets.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/mjcf/meshes/head_link.STL")
+  set(urdf_meshes mjcf/meshes)
+else()
+  set(urdf_meshes meshes)
+  if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/meshes/head_link.STL")
+    message(WARNING "Missing G1 meshes. Run scripts/setup/mujoco_models.py and rebuild g1_description for RViz.")
+  endif()
+endif()
+
 install(
-  DIRECTORY config launch meshes urdf rviz2
+  DIRECTORY config launch ${urdf_meshes} urdf mjcf rviz2
   DESTINATION share/${PROJECT_NAME}
 )
 

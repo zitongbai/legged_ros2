@@ -1,0 +1,4 @@
+<library path="sim_system_interface">
+  <class name="legged_sim_hardware/SimSystemInterface" type="legged::SimSystemInterface"
+         base_class_type="hardware_interface::SystemInterface"/>
+</library>

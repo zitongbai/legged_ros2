@@ -4,6 +4,7 @@
 
     <xacro:arg name="DEBUG" default="false"/>
     <xacro:arg name="prefix" default="" />
+    <xacro:arg name="hardware_plugin" default="legged_unitree_hardware/Go2SystemInterface" />
     <xacro:arg name="enable_lowlevel_write" default="false" />
 
     <xacro:include filename="$(find go2_description)/urdf/const.xacro"/>
@@ -146,7 +147,7 @@
 
     <xacro:go2_ros2_control 
         prefix="$(arg prefix)" 
-        enable_lowlevel_write="$(arg enable_lowlevel_write)"/>
+        hardware_plugin="$(arg hardware_plugin)" enable_lowlevel_write="$(arg enable_lowlevel_write)"/>
         
   <xacro:arg name="lidar_extrinsics_file" default="$(find go2_description)/config/calibration/lidar_extrinsics.yaml"/>
   <xacro:include filename="$(find legged_description)/urdf/lidar.xacro"/>

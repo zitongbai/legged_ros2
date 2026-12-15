@@ -1,0 +1,37 @@
+sim:
+  mjcf_path: package://go2_description/mjcf/robot.xml
+  arena_path: package://legged_mujoco_sim/scenes/arena_flat.xml
+  keyframe: policy_pose
+  dt: 0.001
+  state_pub_rate_hz: 500
+  cmd_timeout_s: 0.1
+  publish_clock: false
+  use_speculative_contact: false
+  elastic_band:
+    enabled: false
+    body_name: base
+    target_height: 0.4
+    stiffness: 3000.0
+    damping: 100.0
+robot:
+  root_body: base
+  anchor_body: base
+  joint_names:
+  - FL_hip_joint
+  - FR_hip_joint
+  - RL_hip_joint
+  - RR_hip_joint
+  - FL_thigh_joint
+  - FR_thigh_joint
+  - RL_thigh_joint
+  - RR_thigh_joint
+  - FL_calf_joint
+  - FR_calf_joint
+  - RL_calf_joint
+  - RR_calf_joint
+  imus:
+  - name: imu
+    frame_id: imu_link
+    quat_sensor: imu_quat
+    gyro_sensor: imu_gyro
+    acc_sensor: imu_acc

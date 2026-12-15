@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>legged_mujoco_sim</name>
+  <version>0.1.0</version>
+  <description>Independent MuJoCo 4 simulation with named torque motors and IMUs</description>
+  <maintainer email="zitongbai@outlook.com">xiaobaige</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>ament_index_cpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>legged_msgs</depend>
+  <depend>rclcpp</depend>
+  <depend>rosgraph_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_srvs</depend>
+  <depend>yaml-cpp</depend>
+  <depend>libglfw3-dev</depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>ament_cmake_cppcheck</test_depend>
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

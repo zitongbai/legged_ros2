@@ -1,0 +1,206 @@
+"""Independently compute homogeneous transforms from the URDF and compare to MuJoCo."""
+
+from collections import defaultdict
+from pathlib import Path
+import subprocess
+import os
+import pytest
+import xacro
+from legged_description.launch import defaults, share
+import xml.etree.ElementTree as ET
+import numpy as np
+from scipy.spatial.transform import Rotation
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope='module')
+def probe(tmp_path_factory):
+    runtime = Path(os.getenv('MUJOCO4_ROOT', ROOT / 'third_party/mujoco-4.1.0')).resolve()
+    if not (runtime / 'lib/libmujoco.so').is_file():
+        pytest.skip('Optional MuJoCo 4 runtime not installed')
+    exe = tmp_path_factory.mktemp('mujoco') / 'probe'
+    subprocess.run(
+        [
+            'g++',
+            '-std=c++17',
+            '-Wall',
+            '-Wextra',
+            '-Werror',
+            str(ROOT / 'test/mujoco_probe.cpp'),
+            '-I' + str(runtime / 'include'),
+            '-L' + str(runtime / 'lib'),
+            '-Wl,-rpath,' + str(runtime / 'lib'),
+            '-lmujoco',
+            '-o',
+            str(exe),
+        ],
+        check=True,
+    )
+    return exe
+
+
+def xyz(s):
+    return np.array(list(map(float, s.split())))
+
+
+def transform(p, rot):
+    a = np.eye(4)
+    a[:3, :3] = rot
+    a[:3, 3] = p
+    return a
+
+
+def urdf_frame(node):
+    el = node.find('origin')
+    if el is None:
+        return np.eye(4)
+    rpy = xyz(el.get('rpy', '0 0 0'))
+    return transform(
+        xyz(el.get('xyz', '0 0 0')), Rotation.from_euler('ZYX', rpy[::-1]).as_matrix()
+    )
+
+
+def test_fk_and_limits(package, probe):
+    folder = share(package)
+    robot = package.removesuffix('_description')
+    urdf = folder / 'urdf' / defaults(package)['description_file']
+    root = ET.fromstring(xacro.process_file(str(urdf)).toxml())
+    params = yaml.safe_load((folder / 'config/ros2_control/rl.yaml').read_text())
+    uri = params['rl_controller']['ros__parameters']['policy_config_path']
+    policy = yaml.safe_load((folder / uri.removeprefix(f'package://{package}/')).read_text())[
+        'robot'
+    ]
+    config = yaml.safe_load((folder / 'config/perception/localization.yaml').read_text())
+    names = policy['joint_names']
+    joints = root.findall('joint')
+    limits = {
+        j.get('name'): [float(j.find('limit').get(x)) for x in ['lower', 'upper', 'effort']]
+        for j in joints
+        if j.get('type') == 'revolute'
+    }
+    assert set(limits) == set(names)
+    offsets = {j.get('name'): urdf_frame(j) for j in joints}
+    masses = [
+        (
+            link.get('name'),
+            float(link.find('inertial/mass').get('value')),
+            urdf_frame(link.find('inertial'))[:, 3],
+        )
+        for link in root.findall('link')
+        if link.find('inertial') is not None
+    ]
+    total = sum(m for _, m, _ in masses)
+    contacts = {
+        f'{foot["frame"]}_contact_{i}': (foot['frame'], np.array([*point, 1]), foot['radius'])
+        for foot in config['feet']
+        for i, point in enumerate(foot['contact_points'])
+    }
+    base = config['root_frame']
+    rng = np.random.default_rng(9029)
+    lo, hi, _ = np.array([limits[n] for n in names]).T
+    cases = [np.zeros(len(names)), np.array(policy['default_joint_pos'])]
+    cases.extend(rng.uniform(lo, hi) for _ in range(100))
+    commands = [' '.join(names)]
+    reference = []
+    for k, q in enumerate(cases):
+        p = rng.uniform(-1, 1, 3) if k >= 2 else [0, 0, 1]
+        rot = Rotation.random(random_state=rng) if k >= 2 else Rotation.identity()
+        data = [k, *p, *np.roll(rot.as_quat(), 1), *q]
+        commands.append(' '.join(map(str, data)))
+        frames = {base: transform(p, rot.as_matrix())}
+        angles = dict(zip(names, q))
+        pending = list(joints)
+        while pending:
+            old = len(pending)
+            for j in pending.copy():
+                parent = j.find('parent').get('link')
+                if parent not in frames:
+                    continue
+                key = j.get('name')
+                t = frames[parent] @ offsets[key]
+                if key in angles:
+                    axis = xyz(j.find('axis').get('xyz'))
+                    t[:3, :3] = t[:3, :3] @ Rotation.from_rotvec(angles[key] * axis).as_matrix()
+                frames[j.find('child').get('link')] = t
+                pending.remove(j)
+            assert old > len(pending)
+        reference.append(frames)
+    model = folder / 'mjcf/robot.xml'
+    mjcf = ET.parse(model)
+    for joint in mjcf.findall('.//joint[@axis]'):
+        if robot == 'g1':
+            assert float(joint.get('armature')) == 0.01
+    key = mjcf.find("keyframe/key[@name='policy_pose']")
+    order = [
+        j.get('name') for j in mjcf.find('worldbody').iter('joint') if j.get('type') != 'free'
+    ]
+    targets = dict(zip(names, policy['default_joint_pos'], strict=True))
+    np.testing.assert_allclose(xyz(key.get('qpos'))[7:], [targets[n] for n in order], atol=1e-9)
+    output = subprocess.run(
+        [str(probe), str(model)],
+        input='\n'.join(commands) + '\n',
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    errors = defaultdict(float)
+    count = defaultdict(int)
+    checked = set()
+    for line in output.splitlines():
+        tag, key, *args = line.split()
+        if tag == 'MODEL':
+            assert key.startswith('4.') and int(args[0]) == len(names)
+            mass = float(args[1])
+            continue
+        if tag == 'LIMIT':
+            assert key == args[0] and args[1:4] == ['1'] * 3
+            a, b, e = limits[key]
+            assert np.allclose(
+                list(map(float, args[4:])), [a, b, -e, e, -e, e], rtol=0, atol=1e-12
+            )
+            checked.add(key)
+            continue
+        values = np.array(list(map(float, args)))
+        count[tag] += 1
+        if tag == 'POSE':
+            frames = reference[int(key)]
+            com = sum((frames[name] @ center)[:3] * m for name, m, center in masses) / total
+            errors['com_m'] = max(errors['com_m'], np.linalg.norm(com - values))
+        elif tag == 'SPHERE':
+            frame, pt, radius = contacts[key]
+            err = np.linalg.norm((frames[frame] @ pt)[:3] - values[:3])
+            errors['feet_m'] = max(errors['feet_m'], err, abs(radius - values[3]))
+        else:
+            assert tag in ['BODY', 'SITE']
+            key = 'imu_link' if key == 'imu' else key
+            expected = frames[key]
+            err = np.linalg.norm(values[:3] - expected[:3, 3])
+            delta = values[3:].reshape(3, 3) @ expected[:3, :3].T
+            errors['position_m'] = max(errors['position_m'], err)
+            errors['angle_rad'] = max(
+                errors['angle_rad'], Rotation.from_matrix(delta).magnitude()
+            )
+    assert checked == set(names) and count['POSE'] == len(cases)
+    assert count['BODY'] == len(cases) * (30 if robot == 'g1' else 17)
+    assert count['SITE'] == len(cases) * (2 if robot == 'g1' else 1)
+    assert count['SPHERE'] == len(cases) * len(contacts)
+    assert abs(total - mass) < 1e-10 and max(errors.values()) < 1e-10, errors
+
+
+def test_simulation_launch(plan, package):
+    nodes = plan(package, 'bringup_sim')
+    assert not any('joy' in n or 'unitree' in n for n, _ in nodes)
+    assert 'legged_mujoco_sim' in dict(nodes)
+    model = ET.fromstring(dict(nodes)['ros2_control_node'][0]['robot_description'])
+    assert (
+        model.findtext('ros2_control/hardware/plugin') == 'legged_sim_hardware/SimSystemInterface'
+    )
+    assert model.findtext(".//param[@name='enable_lowlevel_write']").lower() == 'true'
+    args = [a for n, a in nodes if n == 'spawner']
+    assert all(('--inactive' in a) == a[0].endswith('_controller') for a in args)
+    hardware = dict(plan(package, 'bringup_rl'))['ros2_control_node'][0]
+    real = ET.fromstring(hardware['robot_description'])
+    assert real.findtext('ros2_control/hardware/plugin').startswith('legged_unitree_hardware/')
+    assert real.findtext(".//param[@name='enable_lowlevel_write']").lower() == 'false'

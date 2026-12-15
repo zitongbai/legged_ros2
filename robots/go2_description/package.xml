@@ -13,6 +13,8 @@
   <exec_depend>legged_mapping</exec_depend>
   <exec_depend>legged_elevation</exec_depend>
   <exec_depend>legged_unitree_hardware</exec_depend>
+  <exec_depend>legged_sim_hardware</exec_depend>
+  <exec_depend>legged_mujoco_sim</exec_depend>
   <exec_depend>legged_ros2_control</exec_depend>
   <exec_depend>legged_ros2_controller</exec_depend>
   <exec_depend>legged_rl_controller</exec_depend>
