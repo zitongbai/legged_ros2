@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include <std_msgs/msg/empty.hpp>
+#include <std_srvs/srv/trigger.hpp>
 #include <vector>
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
 #include <realtime_tools/realtime_buffer.hpp>
@@ -39,6 +40,7 @@ private:
   };
   template<class T>
   using Buffer = realtime_tools::RealtimeBuffer<T>;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr check_service_;
   rclcpp::Clock::SharedPtr clock_;
   std::shared_ptr<Buffer<Motion>> velocity_, odom_, anchor_;
   std::shared_ptr<Buffer<Scan>> scan_;

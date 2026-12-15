@@ -15,6 +15,10 @@ MESSAGES = {
     'RL FAULT  ': 'RL 故障  ',
     'Switch service unavailable': '控制器切换服务不可用',
     'Already in requested mode': '已处于目标模式',
+    'Checking perception': '检查感知输入中',
+    'Perception check unavailable': '感知检查服务不可用',
+    'Perception check cancelled': '已取消感知检查',
+    'Perception not ready': '感知未就绪',
     'Switch rejected': '切换请求被拒绝',
     'Switch timed out': '切换超时',
     'List timed out': '获取控制器列表超时',
@@ -30,7 +34,7 @@ MESSAGES = {
 def translate(text):
     if text in MESSAGES:
         return MESSAGES[text]
-    for prefix in ('RL FAULT  ', 'Switching to '):
+    for prefix in ('RL FAULT  ', 'Switching to ', 'Perception not ready'):
         if text.startswith(prefix):
             return MESSAGES[prefix] + text[len(prefix):]
     if text.endswith(' unavailable'):

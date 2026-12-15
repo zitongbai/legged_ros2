@@ -1,5 +1,6 @@
 #include "legged_teleop/joystick_teleop_node.hpp"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -27,6 +28,15 @@ Teleop::Teleop()
       throw std::invalid_argument("Invalid or duplicate controller binding: " + name);
     }
     slots_[slot] = name;
+  }
+  for (const auto & name : get_parameter_or<std::vector<std::string>>(
+      "perception_controllers", {}))
+  {
+    auto binding = bindings.find(name);
+    if (binding == bindings.end() || name == "off") {
+      throw std::invalid_argument("Expected a motion controller binding for " + name);
+    }
+    checks_[binding->second] = create_client<Check>(name + "/check_perception");
   }
   velocity_ = create_publisher<geometry_msgs::msg::Twist>("/cmd_vel", 1);
   client_ = create_client<Switch>("/controller_manager/switch_controller");
@@ -59,6 +69,31 @@ void Teleop::handle(const Joy & msg)
   }
   std::copy_n(msg.buttons.begin(), BUTTONS, pressed_.begin());
   if (!slot || (slot != 9 && slots_[slot].empty())) {return;}
+  ++request_id_;
+  if (auto check = checks_[slot]) {
+    if (!check->service_is_ready()) {
+      RCLCPP_WARN(get_logger(), "Perception check unavailable for %s", slots_[slot].c_str());
+      return;
+    }
+    check->prune_pending_requests();
+    using Clock = std::chrono::steady_clock;
+    check->async_send_request(
+      std::make_shared<Check::Request>(),
+      [this, slot, id = request_id_, start = Clock::now()](rclcpp::Client<Check>::SharedFuture f) {
+        if (id != request_id_ || Clock::now() - start > std::chrono::milliseconds(100)) {return;}
+        if (!f.get()->success) {
+          RCLCPP_WARN(get_logger(), "Perception not ready: %s", f.get()->message.c_str());
+          return;
+        }
+        switch_controller(slot);
+      });
+    return;
+  }
+  switch_controller(slot);
+}
+
+void Teleop::switch_controller(size_t slot)
+{
   if (!client_->service_is_ready()) {
     RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "Controller manager unavailable");
     return;

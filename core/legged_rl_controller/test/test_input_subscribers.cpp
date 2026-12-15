@@ -23,6 +23,7 @@ TEST(Subscriber, ValidateFramesAndRefresh) {
   spec.need_velocity = spec.need_odom = spec.need_anchor = true;
   spec.root = "pelvis";
   spec.scan.frame = "torso_link";
+  spec.scan.timeout = 0.25;
   spec.scan.resolution = 0.1f;
   spec.scan.nx = 2;
   spec.scan.ny = 1;
@@ -38,6 +39,16 @@ TEST(Subscriber, ValidateFramesAndRefresh) {
   pose_pub->on_activate();
   scan->on_activate();
 
+  using Check = std_srvs::srv::Trigger;
+  auto client = node->create_client<Check>("~/check_perception");
+  ASSERT_TRUE(client->wait_for_service(std::chrono::seconds(2)));
+  auto ready = [&]() {
+      auto future = client->async_send_request(std::make_shared<Check::Request>());
+      if (executor.spin_until_future_complete(future, std::chrono::seconds(1)) !=
+        rclcpp::FutureReturnCode::SUCCESS) {throw std::runtime_error("Check timed out");}
+      return future.get()->success;
+    };
+  EXPECT_FALSE(ready());
   EXPECT_EQ(inputs.collect(0).height_scan_age_s, -1);
   Height grid;
   grid.header.frame_id = "torso_link";
@@ -75,6 +86,7 @@ TEST(Subscriber, ValidateFramesAndRefresh) {
     if (e.has_height_scan && e.has_anchor_pose && e.has_odom && e.has_velocity_cmd) {break;}
   }
   ASSERT_TRUE(e.has_height_scan && e.has_anchor_pose && e.has_odom && e.has_velocity_cmd);
+  EXPECT_TRUE(ready());
   EXPECT_FLOAT_EQ(e.height_scan_data[1], 2);
   EXPECT_FLOAT_EQ(e.root_lin_vel_b.x(), 2);
   EXPECT_FLOAT_EQ(e.velocity_cmd.x(), 0.5);
@@ -84,9 +96,15 @@ TEST(Subscriber, ValidateFramesAndRefresh) {
   EXPECT_EQ(send().height_scan_seq, e.height_scan_seq);
   grid.measurement_stamp = node->now() - rclcpp::Duration::from_seconds(1);
   EXPECT_GE(send().height_scan_age_s, 1);
+  EXPECT_FALSE(ready());
   refresh = true;
+  grid.data[0] = std::numeric_limits<float>::quiet_NaN();
+  send();
+  EXPECT_FALSE(ready());
+  grid.data[0] = 1;
   grid.offset_x = 1;
   EXPECT_FALSE(send().has_height_scan);
+  EXPECT_FALSE(ready());
   grid.offset_x = 0;
   grid.offset_y = 1;
   EXPECT_FALSE(send().has_height_scan);

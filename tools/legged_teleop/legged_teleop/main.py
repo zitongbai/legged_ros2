@@ -14,6 +14,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import JointState
+from std_srvs.srv import Trigger
 
 from .controller_client import Controllers
 from .dashboard import draw
@@ -55,6 +56,12 @@ class Teleop(Node):
         self.joint_count = 0
         self.keys, self.period, self.velocity = load_keyboard(self)
         self.controllers = Controllers(self)
+        guarded = self.get_parameter_or('perception_controllers').value or []
+        if not set(guarded) <= set(self.keys.motion):
+            raise ValueError('Expected bindings for perception_controllers')
+        self.checks = {name: self.create_client(Trigger, f'{name}/check_perception')
+                       for name in guarded}
+        self.check = None
         self.publisher = self.create_publisher(Twist, 'cmd_vel', 1)
         self.create_subscription(JointState, 'joint_states', self.joints, qos_profile_sensor_data)
         for name in self.velocity:
@@ -115,6 +122,39 @@ class Teleop(Node):
         if not self.conflict or self.command != ZERO:
             self.publish(ZERO)
 
+    def cancel_check(self):
+        if self.check:
+            name, future, _ = self.check
+            self.checks[name].remove_pending_request(future)
+            self.check = None
+
+    def request_switch(self, name, now):
+        self.cancel_check()
+        if name not in self.checks:
+            self.controllers.request(name, now)
+            return
+        client = self.checks[name]
+        if not client.service_is_ready():
+            self.controllers.message = 'Perception check unavailable'
+            return
+        self.check = (name, client.call_async(Trigger.Request()), now + 0.1)
+        self.controllers.message = 'Checking perception'
+
+    def poll_check(self, now):
+        name, future, deadline = self.check
+        if self.conflict or now >= deadline:
+            self.cancel_check()
+            self.controllers.message = 'Perception check cancelled'
+        elif future.done():
+            self.check = None
+            if future.exception():
+                self.controllers.message = 'Perception check unavailable'
+            elif not future.result().success:
+                self.controllers.message = 'Perception not ready  ' + future.result().message
+            else:
+                self.controllers.message = ''
+                self.controllers.request(name, now)
+
     def handle_key(self, key, now):
         if key == '\t':
             self.language = 'zh' if self.language == 'en' else 'en'
@@ -122,8 +162,9 @@ class Teleop(Node):
             self.stop()
             if not self.conflict or self.keys.modes[key] is None:
                 self.diag_time.clear()
-                self.controllers.request(self.keys.modes[key], now)
+                self.request_switch(self.keys.modes[key], now)
         elif key == ' ':
+            self.cancel_check()
             self.stop()
             self.controllers.message = ''
         elif key not in DIRECTIONS or not self.blocked(now):
@@ -134,6 +175,8 @@ class Teleop(Node):
         if now >= self.next_graph_check:
             self.conflict = self.count_publishers(self.publisher.topic_name) > 1
             self.next_graph_check = now + 0.1
+        if self.check:
+            self.poll_check(now)
         if self.key_state is not None:
             self.keys.refresh(self.key_state.held(self.keys.pressed), now)
         if self.blocked(now):

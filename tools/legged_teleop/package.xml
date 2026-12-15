@@ -9,6 +9,7 @@
   <buildtool_depend>ament_cmake_python</buildtool_depend>
   <depend>legged_ros2_control</depend>
   <depend>rclcpp</depend>
+  <depend>std_srvs</depend>
   <exec_depend>std_msgs</exec_depend>
   <test_depend>ament_cmake_pytest</test_depend>
   <exec_depend>launch</exec_depend>

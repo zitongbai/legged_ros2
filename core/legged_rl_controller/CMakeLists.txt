@@ -4,7 +4,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_compile_options(-Wall -Wextra -Wpedantic)
 find_package(ament_cmake REQUIRED)
-set(deps ament_index_cpp rclcpp pluginlib hardware_interface controller_interface
+set(deps ament_index_cpp rclcpp std_srvs pluginlib hardware_interface controller_interface
   rclcpp_lifecycle legged_ros2_control realtime_tools sensor_msgs std_msgs geometry_msgs nav_msgs legged_ros2_controller legged_msgs)
 foreach(dep IN LISTS deps)
   find_package(${dep} REQUIRED)

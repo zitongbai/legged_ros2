@@ -1,4 +1,5 @@
 #include "legged_rl_controller/ros/input_subscribers.hpp"
+#include <algorithm>
 #include <cmath>
 #include <geometry_msgs/msg/twist.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
@@ -134,6 +135,39 @@ InputSubscribers::InputSubscribers(
           sample.valid = !sample.frame.empty() && pose(msg.pose, sample.position, sample.rotation);
           buf->writeFromNonRT(sample);
         }));
+  }
+  if (scan_ || anchor_ || odom_) {
+    // Same mutually exclusive callback group as the subscriptions. Never call collect()
+    // here: swapping RT buffers would invalidate the scan used by the control loop.
+    using Check = std_srvs::srv::Trigger;
+    check_service_ = node->create_service<Check>(
+      "~/check_perception",
+      [clock = clock_, scan = scan_, anchor = anchor_, odom = odom_,
+      reset = reset_, frame = goal_frame_,
+      scan_ttl = spec.scan.timeout, anchor_ttl = spec.anchor_timeout, odom_ttl = spec.odom_timeout]
+        (Check::Request::SharedPtr, Check::Response::SharedPtr reply) {
+        const auto now = clock->now().nanoseconds();
+        const auto since = reset ? *reset->readFromNonRT() : 0;
+        auto fresh = [now, since](const Stamp & sample, double ttl) {
+          return sample.valid && sample.ns > since && sample.ns <= now && sample.age(now) <= ttl;
+        };
+        const auto * a = anchor ? anchor->readFromNonRT() : nullptr;
+        const auto * o = odom ? odom->readFromNonRT() : nullptr;
+        const auto * s = scan ? scan->readFromNonRT() : nullptr;
+        if (a && (!fresh(*a, anchor_ttl) || (!frame.empty() && a->frame != frame))) {
+          reply->message = "invalid_anchor";
+        } else if (o && (!fresh(*o, odom_ttl) || !o->velocity.allFinite() ||
+        (a && o->frame != a->frame)))
+        {
+          reply->message = "invalid_odom";
+        } else if (s && (!fresh(*s, scan_ttl) ||
+        !std::all_of(s->data.begin(), s->data.end(), [](float x) {return std::isfinite(x);})))
+        {
+          reply->message = "invalid_scan";
+        } else {
+          reply->success = true;
+        }
+      });
   }
 }
 
