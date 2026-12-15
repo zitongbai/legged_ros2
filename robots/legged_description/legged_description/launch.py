@@ -12,6 +12,8 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 import yaml
 
+from .controllers import goal_argument
+
 
 def share(package):
     return Path(get_package_share_directory(package))
@@ -39,7 +41,8 @@ def bringup(package, mode):
         calibration_arg(package),
         DeclareLaunchArgument('use_rviz', default_value='false'),
         DeclareLaunchArgument('use_rqt_cm', default_value='false'),
-        DeclareLaunchArgument('rviz_config', default_value=str(root / 'rviz2' / cfg['rviz_config'])),
+        DeclareLaunchArgument('rviz_config',
+                              default_value=str(root / 'rviz2' / cfg['rviz_config'])),
     ]
     if mode != 'broadcasters_only':
         args.extend([
@@ -48,8 +51,7 @@ def bringup(package, mode):
             DeclareLaunchArgument('enable_teleop', default_value='true'),
         ])
     if mode == 'rl':
-        args.append(DeclareLaunchArgument('goal_source', default_value='pose',
-                                          choices=['pose', 'cmd_vel']))
+        args.append(goal_argument())
     # Keep fixed mode, controller paths and hardware internals out of --show-args.
     hardware = include(
         'legged_unitree_hardware', 'bringup', mode=mode,
@@ -112,8 +114,9 @@ def perception(package, entry):
         args.extend([
             DeclareLaunchArgument('publish_debug_cloud', default_value='true',
                                   condition=IfCondition(LaunchConfiguration('use_rviz')),
-                                  description='Default on with RViz, otherwise use elevation YAML'),
-            include('legged_elevation', 'elevation', config_file=LaunchConfiguration('config_file')),
+                                  description='On with RViz, otherwise use elevation YAML'),
+            include('legged_elevation', 'elevation',
+                    config_file=LaunchConfiguration('config_file')),
         ])
     args.append(Node(package='rviz2', executable='rviz2', name=f'{entry}_rviz',
                      arguments=['-d', LaunchConfiguration('rviz_config')],
@@ -125,5 +128,6 @@ def keyboard_teleop(package):
     config = share(package) / 'config/keyboard_teleop.yaml'
     return LaunchDescription([GroupAction([
         DeclareLaunchArgument('config_file', default_value=str(config)),
-        include('legged_teleop', 'keyboard_teleop', config_file=LaunchConfiguration('config_file')),
+        include('legged_teleop', 'keyboard_teleop',
+                config_file=LaunchConfiguration('config_file')),
     ])])

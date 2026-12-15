@@ -1,8 +1,8 @@
 """Check Xacro expansion, controller selection and read-only bringup."""
 
-import runpy
 from xml.etree import ElementTree
 
+from legged_description.controllers import controller_layers
 from legged_description.launch import share
 import pytest
 
@@ -58,12 +58,12 @@ def test_controller_layers(plan, package, mode):
         assert bindings == {**motion, 'off': 9}
 
 
-def test_reject_duplicate_controller():
-    launch = share('legged_unitree_hardware') / 'launch/bringup.launch.py'
-    names = runpy.run_path(str(launch))['controller_names']
+def test_reject_duplicate_controller(tmp_path):
     config = share('g1_description') / 'config/ros2_control/static.yaml'
+    for layer in ['broadcasters', 'static']:
+        (tmp_path / f'{layer}.yaml').write_text(config.read_text())
     with pytest.raises(ValueError, match='Duplicate controller stand_static_controller'):
-        names([config, config])
+        controller_layers(tmp_path, 'static')
 
 
 def test_view_robot(plan, package):

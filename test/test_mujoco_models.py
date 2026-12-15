@@ -204,3 +204,14 @@ def test_simulation_launch(plan, package):
     real = ET.fromstring(hardware['robot_description'])
     assert real.findtext('ros2_control/hardware/plugin').startswith('legged_unitree_hardware/')
     assert real.findtext(".//param[@name='enable_lowlevel_write']").lower() == 'false'
+
+
+@pytest.mark.parametrize('source', ['pose', 'cmd_vel'])
+def test_common_control_stack(plan, package, source):
+    hw = plan(package, 'bringup_rl', goal_source=source)
+    sim = plan(package, 'bringup_sim', goal_source=source)
+    assert dict(sim)['ros2_control_node'][1:] == dict(hw)['ros2_control_node'][1:]
+    assert [p for n, p in sim if n == 'spawner'] == [p for n, p in hw if n == 'spawner']
+    for nodes in [hw, sim]:
+        assert dict(nodes)['ros2_control_node'][0]['goal_source'] == source
+        assert ('velocity_to_goal_node' in dict(nodes)) == (source == 'cmd_vel')

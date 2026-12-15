@@ -8,29 +8,9 @@ from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from legged_description.controllers import controller_layers, goal_adapter, goal_argument, LAYERS
 import xacro
 import yaml
-
-
-CONFIG_FILES = {
-    'broadcasters_only': ('broadcasters.yaml',),
-    'static': ('broadcasters.yaml', 'static.yaml'),
-    'rl': ('broadcasters.yaml', 'static.yaml', 'rl.yaml'),
-}
-
-
-def controller_names(configs):
-    """Discover spawners without merging ROS parameters in Python."""
-    names = {}
-    for config in configs:
-        params = yaml.safe_load(config.read_text())['controller_manager']['ros__parameters']
-        for name, value in params.items():
-            if not isinstance(value, dict) or 'type' not in value:
-                continue
-            if name in names:
-                raise ValueError(f'Duplicate controller {name} in {names[name]} and {config}')
-            names[name] = config
-    return list(names)
 
 
 def make_nodes(context):
@@ -41,8 +21,7 @@ def make_nodes(context):
     if write not in ('true', 'false'):
         raise ValueError('enable_lowlevel_write must be true or false')
     directory = Path(LaunchConfiguration('controllers_dir').perform(context))
-    configs = [directory / filename for filename in CONFIG_FILES[mode]]
-    controllers = controller_names(configs)
+    configs, motion, spawners = controller_layers(directory, mode)
     calibration = Path(LaunchConfiguration('lidar_extrinsics_file').perform(context)).expanduser()
     model = xacro.process_file(LaunchConfiguration('model_file').perform(context), mappings={
         'enable_lowlevel_write': write, 'lidar_extrinsics_file': str(calibration.absolute()),
@@ -64,34 +43,29 @@ def make_nodes(context):
         Node(package='rqt_controller_manager', executable='rqt_controller_manager',
              condition=IfCondition(LaunchConfiguration('use_rqt_cm'))),
     ]
-    if mode == 'rl' and source == 'cmd_vel':
-        profile = directory.parent / 'goal_teleop.yaml'
-        nodes.append(Node(package='legged_teleop', executable='velocity_to_goal_node',
-                          parameters=[str(profile)] if profile.exists() else []))
+    if mode == 'rl':
+        nodes.extend(goal_adapter(directory, source))
     if mode != 'broadcasters_only' and IfCondition(
             LaunchConfiguration('enable_teleop', default='true')).evaluate(context):
         with Path(LaunchConfiguration('teleop_file').perform(context)).open() as stream:
             params = yaml.safe_load(stream)['joystick_teleop_node']['ros__parameters']
         params['controller_bindings'] = {
             name: slot for name, slot in params['controller_bindings'].items()
-            if name == 'off' or (name in controllers and not name.endswith('_broadcaster'))}
+            if name == 'off' or name in motion}
+        if mode != 'rl':
+            params.pop('perception_controllers', None)
         nodes.extend([
             Node(package='legged_unitree_hardware', executable=LaunchConfiguration('joy_bridge')),
             Node(package='legged_teleop', executable='joystick_teleop_node',
                  parameters=[params]),
         ])
-    for name in controllers:
-        args = [name, '-c', '/controller_manager']
-        if not name.endswith('_broadcaster'):
-            args.append('--inactive')
-        nodes.append(Node(package='controller_manager', executable='spawner', arguments=args))
-    return nodes
+    return nodes + spawners
 
 
 def generate_launch_description():
     return LaunchDescription([
-        DeclareLaunchArgument('mode', choices=list(CONFIG_FILES)),
-        DeclareLaunchArgument('goal_source', default_value='pose', choices=['pose', 'cmd_vel']),
+        DeclareLaunchArgument('mode', choices=list(LAYERS)),
+        goal_argument(),
         DeclareLaunchArgument('model_file'),
         DeclareLaunchArgument('controllers_dir'),
         DeclareLaunchArgument('joy_bridge'),

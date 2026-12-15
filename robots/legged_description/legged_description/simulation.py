@@ -9,6 +9,7 @@ from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from legged_description.controllers import controller_layers, goal_adapter, goal_argument
 from legged_description.launch import calibration_arg, defaults, share
 import xacro
 import yaml
@@ -53,7 +54,8 @@ def _nodes(context, package):
         'use_sim_time': sim_time,
     }
     directory = root / 'config/ros2_control'
-    layers = [directory / (key + '.yaml') for key in ('broadcasters', 'static', 'rl')]
+    goal = LaunchConfiguration('goal_source').perform(context)
+    layers, _, spawners = controller_layers(directory, 'rl')
     headless = IfCondition(LaunchConfiguration('headless')).evaluate(context)
     nodes = [
         Node(
@@ -67,7 +69,7 @@ def _nodes(context, package):
         Node(
             package='controller_manager',
             executable='ros2_control_node',
-            parameters=[params, *map(str, layers)],
+            parameters=[{**params, 'goal_source': goal}, *map(str, layers)],
             output='screen',
             remappings=[('~/robot_description', '/robot_description')],
             on_exit=Shutdown(reason='Controller manager exited'),
@@ -78,20 +80,8 @@ def _nodes(context, package):
             parameters=[params, {'publish_frequency': 100.0}],
         ),
     ]
-    seen = set()
-    for path in layers:
-        controllers = yaml.safe_load(path.read_text())['controller_manager']['ros__parameters']
-        for name, cfg in controllers.items():
-            if not isinstance(cfg, dict) or 'type' not in cfg:
-                continue
-            if name in seen:
-                raise ValueError(f'Duplicate controller {name}')
-            seen.add(name)
-            args = [name, '-c', '/controller_manager']
-            if not name.endswith('_broadcaster'):
-                args.append('--inactive')
-            nodes.append(Node(package='controller_manager', executable='spawner', arguments=args))
-    return nodes
+    nodes.extend(goal_adapter(directory, goal, sim_time=sim_time))
+    return nodes + spawners
 
 
 def bringup_sim(package):
@@ -101,6 +91,7 @@ def bringup_sim(package):
             DeclareLaunchArgument(
                 'config_file', default_value=str(share(package) / 'config/sim/mujoco.yaml')
             ),
+            goal_argument(),
             calibration_arg(package),
             OpaqueFunction(function=_nodes, args=[package]),
         ]
