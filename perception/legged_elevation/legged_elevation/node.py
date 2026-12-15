@@ -10,7 +10,7 @@ from legged_msgs.msg import HeightScan
 import numpy as np
 import rclpy
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
-from rclpy.executors import MultiThreadedExecutor
+from rclpy.executors import MultiThreadedExecutor, SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
@@ -102,7 +102,8 @@ class ElevationNode(Node):
             self.debug = self.create_publisher(PointCloud2, '~/debug_cloud', 1)
         self.create_service(Trigger, '~/clear_map', self.clear_map)
         self.publisher = self.create_publisher(
-            HeightScan, param('output_topic', '/height_scan'), qos if self.mode == 'on_pose' else 1)
+            HeightScan, param('output_topic', '/height_scan'),
+            qos if self.mode == 'on_pose' else 1)
         if self.mode == 'on_pose':
             self.create_subscription(
                 PoseStamped, param('pose_topic', '/anchor_pose_propagated'), self.on_pose, qos,
@@ -169,7 +170,8 @@ class ElevationNode(Node):
                 raise ValueError('No points fused inside the map')
             snapshot = Snapshot(
                 stamp or rclpy.time.Time.from_msg(msg.header.stamp), self.grid.layer('inpaint'),
-                self.grid.layer('is_valid').astype(np.float64), self.grid.map.center_cpu[:2].copy())
+                self.grid.layer('is_valid').astype(np.float64),
+                self.grid.map.center_cpu[:2].copy())
             with self.lock:
                 self.snapshot = snapshot
             if self.mode == 'on_scan':
@@ -225,12 +227,18 @@ class ElevationNode(Node):
 def main():
     rclpy.init()
     node = ElevationNode()
-    executor = MultiThreadedExecutor(num_threads=2)
+    threads = node.declare_parameter('executor_threads', 2).value
+    executor = (SingleThreadedExecutor() if threads == 1 else
+                MultiThreadedExecutor(num_threads=threads))
     executor.add_node(node)
     try:
         executor.spin()
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
+    except RuntimeError:
+        # A subscription can be taken while SIGINT invalidates the ROS context.
+        if rclpy.ok():
+            raise
     finally:
         executor.shutdown()
         node.destroy_node()

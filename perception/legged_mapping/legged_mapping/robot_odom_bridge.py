@@ -10,7 +10,7 @@ from nav_msgs.msg import Odometry
 import numpy as np
 import rclpy
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
-from rclpy.executors import MultiThreadedExecutor
+from rclpy.executors import MultiThreadedExecutor, SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, qos_profile_sensor_data, ReliabilityPolicy
 from sensor_msgs.msg import Imu
@@ -227,12 +227,18 @@ def timestamp_ns(msg):
 def main():
     rclpy.init()
     node = RobotOdomBridge()
-    executor = MultiThreadedExecutor(num_threads=3)
+    threads = node.declare_parameter('executor_threads', 3).value
+    executor = (SingleThreadedExecutor() if threads == 1 else
+                MultiThreadedExecutor(num_threads=threads))
     executor.add_node(node)
     try:
         executor.spin()
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
+    except RuntimeError:
+        # A subscription can be taken while SIGINT invalidates the ROS context.
+        if rclpy.ok():
+            raise
     finally:
         executor.shutdown()
         node.destroy_node()

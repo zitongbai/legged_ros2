@@ -9,7 +9,7 @@ from launch.actions import OpaqueFunction, SetLaunchConfiguration
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import Node
+from launch_ros.actions import Node, SetParameter
 import yaml
 
 from .controllers import goal_argument
@@ -97,6 +97,12 @@ def perception(package, entry):
     root = share(package)
     config = root / 'config/perception' / f'{entry}.yaml'
     args = [
+        DeclareLaunchArgument('use_sim_time', default_value='false', choices=['true', 'false']),
+        DeclareLaunchArgument('single_threaded', default_value='false', choices=['true', 'false']),
+        SetParameter(name='use_sim_time', value=True,
+                     condition=IfCondition(LaunchConfiguration('use_sim_time'))),
+        SetParameter(name='executor_threads', value=1,
+                     condition=IfCondition(LaunchConfiguration('single_threaded'))),
         DeclareLaunchArgument('config_file', default_value=str(config)),
         DeclareLaunchArgument('use_rviz', default_value='false', choices=['true', 'false']),
         DeclareLaunchArgument('rviz_config', default_value=str(root / 'rviz2' / f'{entry}.rviz')),

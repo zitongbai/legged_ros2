@@ -4,13 +4,13 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction, Shutdown
+from launch.actions import DeclareLaunchArgument, GroupAction, OpaqueFunction, Shutdown
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from legged_description.controllers import controller_layers, goal_adapter, goal_argument
-from legged_description.launch import calibration_arg, defaults, share
+from legged_description.launch import calibration_arg, defaults, include, share
 import xacro
 import yaml
 
@@ -53,6 +53,9 @@ def _nodes(context, package):
             perception = 'height_scan'
         else:
             perception = 'lidar' if raw else 'none'
+    mapping = IfCondition(LaunchConfiguration('mapping')).evaluate(context)
+    if mapping and perception not in ('lidar', 'both'):
+        raise ValueError('mapping requires perception:=lidar or both')
     show_scan = LaunchConfiguration('show_height_scan').perform(context)
     if show_scan:
         show_scan = show_scan == 'true'
@@ -123,6 +126,21 @@ def _nodes(context, package):
             parameters=[params, {'publish_frequency': 100.0}],
         ),
     ]
+    if mapping:
+        profile = str((config.parent / io['sensor_config']).resolve())
+        for entry in ('localization', 'elevation'):
+            args = {
+                'config_file': str(root / 'config/perception' / f'{entry}.yaml'),
+                'use_sim_time': str(sim_time).lower(),
+                'single_threaded': 'true',
+            }
+            if entry == 'localization':
+                args['use_rviz'] = 'false'
+                args['sensors'] = profile
+                args['sim_lidar_calibration'] = LaunchConfiguration('lidar_extrinsics_file')
+            else:
+                args['use_rviz'] = LaunchConfiguration('use_rviz')
+            nodes.append(GroupAction([include(package, entry, **args)]))
     nodes.extend(goal_adapter(directory, goal, sim_time=sim_time))
     return nodes + spawners
 
@@ -138,9 +156,14 @@ def bringup_sim(package):
                                   description='Scene name, MJCF path or package URI'),
             DeclareLaunchArgument('perception', default_value='',
                                   choices=['', 'none', 'height_scan', 'lidar', 'both']),
+            DeclareLaunchArgument('mapping', default_value='false', choices=['true', 'false']),
             DeclareLaunchArgument('show_height_scan', default_value='',
                                   choices=['', 'true', 'false'],
                                   description='Show ground truth samples in Studio (H to toggle)'),
+            DeclareLaunchArgument('use_rviz', default_value='false', choices=['true', 'false'],
+                                  description='Open RViz for the LiDAR mapping pipeline'),
+            DeclareLaunchArgument('rviz_config',
+                                  default_value=str(share(package) / 'rviz2/elevation.rviz')),
             goal_argument(),
             calibration_arg(package),
             OpaqueFunction(function=_nodes, args=[package]),

@@ -1,14 +1,19 @@
 """Run FAST-LIO and the odometry bridge on already published sensor topics."""
 
 from pathlib import Path
+import signal
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.events.process import SignalProcess
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
+from launch_ros.ros_adapters import get_ros_node
 from legged_mapping.lidar_input import fast_lio_inputs
+from scipy.spatial.transform import Rotation
+from std_msgs.msg import Empty
 import yaml
 
 
@@ -23,6 +28,12 @@ def localization(context):
     if not sensors.is_file():
         raise FileNotFoundError(f'Missing sensor profile: {sensors}')
     inputs = fast_lio_inputs(sensors)
+    calibration = LaunchConfiguration('sim_lidar_calibration', default='').perform(context)
+    if calibration:
+        transform = yaml.safe_load(Path(calibration).read_text())['lidar_imu_to_cloud']
+        inputs['mapping.extrinsic_T'] = [float(v) for v in transform['xyz']]
+        rotation = Rotation.from_euler('xyz', transform['rpy']).as_matrix()
+        inputs['mapping.extrinsic_R'] = rotation.flatten().tolist()
     bridge = {'config_file': str(path), 'imu_topic': inputs['common.imu_topic']}
     auto = LaunchConfiguration('auto_init_on_startup').perform(context).lower()
     if auto not in ('auto', ''):
@@ -48,8 +59,9 @@ def localization(context):
     if not isinstance(enabled, bool):
         raise ValueError('enable_imu_propagation must be boolean')
     bridge['enable_imu_propagation'] = enabled
+    managed = bool(calibration)
     nodes = [
-        Node(package='fast_lio', executable='fastlio_mapping',
+        Node(package='fast_lio', executable='fastlio_mapping', respawn=managed, respawn_delay=0.3,
              parameters=[str(config), {**inputs, 'mapping.extrinsic_est_en': False,
                                        'pcd_save.pcd_save_en': False,
                                        'preprocess.blind': blind,
@@ -58,7 +70,23 @@ def localization(context):
     ]
     if enabled:
         nodes.append(Node(package='fast_lio', executable='imu_propagator_node',
+                          respawn=managed, respawn_delay=0.3,
                           parameters=[str(config), inputs]))
+    if managed:
+        # FAST-LIO has no reset service. Only restart the two estimator actions
+        # owned by this simulation launch, after the bridge invalidates odometry.
+        estimators = [nodes[0], *nodes[2:]]
+
+        def restart(_msg):
+            if context.is_shutdown:
+                return
+            event = SignalProcess(
+                signal_number=signal.SIGINT,
+                process_matcher=lambda p: p in estimators and p.process_details is not None)
+            context.asyncio_loop.call_soon_threadsafe(context.emit_event_sync, event)
+
+        get_ros_node(context).create_subscription(
+            Empty, '/robot_odom_bridge/odom_reset', restart, 1)
     return nodes
 
 

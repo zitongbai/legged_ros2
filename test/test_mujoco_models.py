@@ -218,6 +218,7 @@ def test_simulation_scene_and_profiles(plan, package, tmp_path):
     custom.write_text('<mujoco/>')
     sim = dict(plan(package, 'bringup_sim', scene=str(custom), perception='both'))
     assert sim['legged_mujoco_sim'][0]['scene'] == str(custom)
+    plan(package, 'bringup_sim', mapping='true', perception='height_scan', reject=True)
     profile = yaml.safe_load((share(package) / 'config/sensors/sim.yaml').read_text())
     assert profile['lidar']['point_time_unit'] == 'ns'
     assert profile['lidar']['cloud_format'] == 'pointcloud2_xyzir_time'
@@ -229,7 +230,7 @@ def test_sim_height_visualization(plan, package, tmp_path):
     assert not sim['legged_mujoco_sim'][0]['show_height_scan']
     assert 'rviz2' not in sim
     sim = dict(plan(package, 'bringup_sim', **args, headless='false',
-                    show_height_scan='true'))
+                    show_height_scan='true', use_rviz='true'))
     assert sim['legged_mujoco_sim'][0]['show_height_scan']
     assert 'publish_debug_cloud' not in sim['legged_mujoco_sim'][0]
     assert 'rviz2' not in sim
@@ -272,3 +273,28 @@ def test_g1_policy_profiles(plan):
         nodes = plan('g1_description', 'bringup_sim', perception=mode)
         assert [args[0] for name, args in nodes if name == 'spawner' and '--inactive' in args] == [
             'stand_static_controller', 'amp_controller', 'evolution_controller']
+
+
+def test_sim_mapping_profile(plan, tmp_path, monkeypatch):
+    from unittest.mock import Mock
+    # Inspect the unified launch without starting a ROS adapter, CUDA or a driver.
+    monkeypatch.setattr('launch_ros.ros_adapters.get_ros_node', Mock())
+    (tmp_path / 'lib/python3.10/site-packages/elevation_mapping_cupy').mkdir(parents=True)
+    actions = plan('g1_description', 'bringup_sim', scene='lio', perception='both',
+                   mapping='true', use_rviz='true', venv_path=str(tmp_path))
+    assert sum(name == 'rviz2' for name, _ in actions) == 1
+    nodes = dict(actions)
+    assert nodes['rviz2'] == [share('g1_description') / 'rviz2/elevation.rviz']
+    assert 'elevation_height_scan_node' in nodes
+    assert 'livox_ros_driver2_node' not in nodes
+    assert 'imu_propagator_node' in nodes
+    params = nodes['fastlio_mapping'][1]
+    assert params['common.lid_topic'] == '/sim/lidar/points'
+    assert params['common.imu_topic'] == '/sim/lidar/imu'
+    assert params['preprocess.lidar_type'] == 2
+    assert params['preprocess.timestamp_unit'] == 3
+    file = share('g1_description') / 'config/calibration/lidar_extrinsics.yaml'
+    extrinsics = yaml.safe_load(file.read_text())['lidar_imu_to_cloud']
+    assert np.allclose(params['mapping.extrinsic_T'], extrinsics['xyz'])
+    assert np.allclose(params['mapping.extrinsic_R'],
+                       Rotation.from_euler('xyz', extrinsics['rpy']).as_matrix().ravel())
