@@ -40,7 +40,7 @@
 
 - `legged_msgs` 提供高程扫描和诊断消息。
 - `legged_ros2_control` 提供公共硬件基类和通用遥控节点。
-- [legged_keyboard_teleop](usage/keyboard-teleop.md) 提供 G1 和 Go2 的键盘遥控面板。
+- [legged_teleop](usage/keyboard-teleop.md) 提供 G1 和 Go2 的键盘遥控面板。
 - `legged_unitree_hardware` 提供 Go2 和 G1 插件及手柄桥。
 - `legged_ros2_controller`：经典控制器插件，例如静态姿态控制器。
 - `legged_rl_controller`：基于 ONNX Runtime 的 RL 控制器插件。

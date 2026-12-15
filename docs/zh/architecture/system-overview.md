@@ -5,7 +5,8 @@
 | 目录 | 职责 |
 | --- | --- |
 | `core/legged_msgs` | 高程输入与诊断消息 |
-| `core/legged_ros2_control` | 关节和 IMU 接口、公共校验、标准 Joy 遥控 |
+| `core/legged_ros2_control` | 关节和 IMU 接口、公共校验、标准 Joy 布局 |
+| `tools/legged_teleop` | 键盘和手柄遥控、控制器切换、速度指令转平面目标 |
 | `core/legged_ros2_controller` | 接口绑定与释放、静态姿态控制 |
 | `core/legged_rl_controller` | 独立 C++ 策略库与 ROS 2 控制器插件 |
 | `hardware/legged_unitree_hardware` | Go2 和 G1 消息、关节编号、CRC 和手柄桥接 |
@@ -36,4 +37,4 @@
 3. 策略内核检查有效期，采样离线轨迹，组装张量，同步执行 ONNX 推理并映射关节目标。控制器写命令并尝试发布诊断。
 4. 硬件层检查命令有限性，按 URDF 限制前馈力矩。仅在允许写入且状态健康时发布命令。
 
-`/joy` 经通用遥控节点转换为 `/cmd_vel` 和控制器切换请求。手柄按键和速度缩放在各机器人的 `config/joystick_teleop.yaml`。[键盘面板](../usage/keyboard-teleop.md) 根据启动参数 `g1` 或 `go2` 加载对应的 `config/keyboard_teleop.yaml`。详见[策略配置](../rl/customization.md)。
+`/joy` 经通用遥控节点转换为 `/cmd_vel` 和控制器切换请求。手柄按键和速度缩放在各机器人的 `config/joystick_teleop.yaml`。[键盘面板](../usage/keyboard-teleop.md) 通过各描述包的 `keyboard_teleop.launch.py` 启动，由描述包传入 `config/keyboard_teleop.yaml`。详见[策略配置](../rl/customization.md)。

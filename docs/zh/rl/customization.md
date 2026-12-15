@@ -25,3 +25,17 @@
 `motion_command` 依次拼接各前瞻帧的 q 和 dq。`motion_anchor_pos_b` 和 `motion_anchor_ori_b` 使用当前实际锚点作为参考系。根节点直接使用里程计，其他锚点由外部提供。起始时只对齐位置和偏航，关节及位置线性插值，姿态使用 SLERP。每次成功推理后推进一个策略周期，末帧保持。
 
 激活后用 `ros2 topic echo /rl_controller/diagnostics` 检查推理耗时、输入年龄和熔断原因。必需输入缺失或过期、机器人状态异常和推理异常会锁存阻尼。恢复输入后需先停用再重新激活。
+
+## 平面目标观测
+
+在向量输入的 `terms` 中按训练顺序放置以下项。该示例占 20 维，需要匹配的模型。
+
+```yaml
+- name: goal_xy_heading
+  history: 5
+  params: {max_distance: 2.0}
+```
+
+每个策略周期使用最新锚点偏航，将目标与锚点的世界平面位移旋转到局部坐标，按欧氏距离等比例截断，再拼接相对航向的正弦和余弦。顺序为 `[dx, dy, sin(Δyaw), cos(Δyaw)]`。不使用高度、横滚或俯仰。
+
+G1 设置 `robot.anchor_body: torso_link`，在控制器 YAML 中指定 `anchor_pose_topic: anchor_pose_propagated`。锚点和目标的世界坐标系必须与 `goal_frame`（默认 `odom`）一致。控制器激活后等待新目标期间锁定首个有效锚点。重置里程计时桥接节点发布 `/robot_odom_bridge/odom_reset`，活动的目标策略进入阻尼保护。待定位恢复后重新激活并发送新目标。参见[两种目标来源](../usage/keyboard-teleop.md#平面目标模式)。

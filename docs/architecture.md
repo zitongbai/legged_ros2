@@ -1,11 +1,12 @@
 # Runtime architecture
 
-The workspace contains eight packages. Package names remain stable across nested source directories. Build and source the workspace as described in [Installation](installation.md).
+Package names remain stable across nested source directories. Build and source the workspace as described in [Installation](installation.md).
 
 | Source | Responsibility |
 | --- | --- |
 | `core/legged_msgs` | HeightScan and RLDiagnostics contracts |
-| `core/legged_ros2_control` | Common joint and IMU storage, input checks, effort limits, Joy teleoperation |
+| `core/legged_ros2_control` | Common joint and IMU storage, input checks, effort limits, Joy layout |
+| `tools/legged_teleop` | Controller switching, keyboard, joystick and planar goal adapter |
 | `core/legged_ros2_controller` | Ordered loaned interfaces, controller lifecycle and static poses |
 | `core/legged_rl_controller` | ROS-independent policy library and ros2_control plugin |
 | `hardware/legged_unitree_hardware` | Unitree message conversion, motor indices, CRC, joystick bridges and shared launch |
@@ -41,7 +42,7 @@ flowchart LR
     C -->|joint commands| CM
     CM -->|write| HW
     HW -->|enabled and healthy| Cmd["/lowcmd"]
-    Bridge["Go2 or G1 joy bridge"] -->|/joy| Teleop["legged_teleop_node"]
+    Bridge["Go2 or G1 joy bridge"] -->|/joy| Teleop["joystick_teleop_node"]
     Teleop -->|switch_controller| CM
     Teleop -->|/cmd_vel| C
     Inputs["HeightScan, Odometry, PoseStamped"] --> C

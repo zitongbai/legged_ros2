@@ -19,7 +19,7 @@ Modular ROS 2 Humble framework for synchronous ONNX RL policy deployment on legg
 | Path | Responsibility |
 | --- | --- |
 | `core/legged_msgs` | Custom interface messages (`HeightScan.msg`, `RLDiagnostics.msg`, `SimLowState.msg`, `SimLowCmd.msg`) |
-| `core/legged_ros2_control` | Vendor-agnostic `LeggedSystemInterface` base class, `joy_mapping`, and `legged_teleop_node` |
+| `core/legged_ros2_control` | Vendor-agnostic `LeggedSystemInterface` base class, `joy_mapping` |
 | `core/legged_ros2_controller` | `LeggedController` base class, zero-allocation `JointInterface`, and `StaticController` (stand on both robots, sit on Go2) |
 | `core/legged_rl_controller` | Pure C++ `legged_rl_core` engine + thin `LeggedRLController` ROS 2 plugin + `gtest` suite |
 | `hardware/legged_sim_hardware` | Named joint and IMU transport between ros2_control and simulation |
@@ -28,7 +28,7 @@ Modular ROS 2 Humble framework for synchronous ONNX RL policy deployment on legg
 | `perception/legged_mapping` | FAST-LIO input configuration and ground-aligned odometry bridge |
 | `perception/legged_elevation` | GPU elevation mapping and height-scan integration |
 | `robots/{go2,g1,legged}_description` | URDF/Xacro, launch entry points, controller/teleop YAML, and RL policy bundles |
-| `tools/legged_keyboard_teleop` | Keyboard teleop utility for switching controllers and sending `/cmd_vel` |
+| `tools/legged_teleop` | Keyboard, joystick and velocity-to-goal adapter |
 | `tools/unitree_mjcf/` | Regenerate G1 Rev 1.0 and Go2 MJCF from local Xacro and policy defaults |
 | `scripts/setup/` | Install individual dependencies and build the optional perception and simulation stacks |
 | `scripts/sim/` | Run Unitree MuJoCo and load the simulation environment in Bash or Zsh |
@@ -125,10 +125,15 @@ See [third_party/README.md](third_party/README.md#unitree-sim2sim) and [G1 Quick
 Launch bringup with `enable_teleop:=false`, then run in another terminal:
 
 ```bash
-ros2 run legged_keyboard_teleop keyboard_teleop g1   # or: go2
+ros2 launch g1_description keyboard_teleop.launch.py
+# ros2 launch go2_description keyboard_teleop.launch.py
 ```
 
-See [Keyboard Teleop Guide](docs/zh/usage/keyboard-teleop.md).
+Press `Tab` to switch between English and Chinese, or launch with `language:=zh`.
+Use `-` / `+` for linear speed and `[` / `]` for turn speed.
+On a local X11 desktop, hold keys together (e.g. `W+A+Q`) and release them independently.
+SSH, tmux and other plain terminals use a separate timeout for each key.
+See the [Keyboard Teleop Guide](docs/zh/usage/keyboard-teleop.md).
 
 ### 4. Perception, Localization & GPU Elevation
 

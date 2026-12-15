@@ -97,7 +97,7 @@ ros2 launch g1_description bringup_rl.launch.py enable_lowlevel_write:=true enab
 
 ```bash
 source scripts/sim/env_unitree.sh
-ros2 run legged_keyboard_teleop keyboard_teleop g1
+ros2 launch g1_description keyboard_teleop.launch.py
 ```
 
 如果选择手动发送命令，请先退出键盘面板。确认两个广播器均为 active，运动控制器为 inactive。看到 `/lowstate` 持续更新后按 Ctrl+C 结束频率检查，再激活站立控制器。

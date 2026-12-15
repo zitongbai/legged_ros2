@@ -13,17 +13,24 @@ This file applies to the entire `legged_ros2` repository—a ROS 2 Humble, `ros2
 | Path | Responsibility |
 | --- | --- |
 | `core/legged_msgs` | `HeightScan` and `RLDiagnostics` message definitions |
-| `core/legged_ros2_control` | Vendor-agnostic `LeggedSystemInterface`, canonical `/joy` mapping, and `legged_teleop_node` |
+| `core/legged_ros2_control` | Vendor-agnostic `LeggedSystemInterface`, canonical `/joy` mapping |
 | `core/legged_ros2_controller` | `LeggedController` base class, zero-allocation `JointInterface`, and `StaticController` |
 | `core/legged_rl_controller` | Pure C++ `legged_rl_core` library, thin `LeggedRLController` ROS 2 plugin, and `gtest` suite |
 | `hardware/legged_unitree_hardware` | Unitree Go2/G1 `SystemInterface` plugins, CRC, Joy bridges, `unitree_lidar` service management and shared `bringup.launch.py` |
 | `perception/legged_mapping` | FAST-LIO input configuration and ground-aligned odometry bridge + tests |
 | `perception/legged_elevation` | GPU elevation mapping and height-scan integration |
 | `robots/{go2,g1,legged}_description` | URDF/Xacro, launch files, controller/teleop YAML, and RL policy bundles |
-| `tools/legged_keyboard_teleop` | Keyboard teleop node for controller switching and `/cmd_vel` |
+| `tools/legged_teleop` | Keyboard, joystick and velocity-to-goal adapter |
 | `third_party/` | Untracked local dependencies (`README.md` and `COLCON_IGNORE` are tracked in Git) |
 
 ### Architectural Boundaries
+
+**Shared packages provide capabilities. Robot description packages own configuration and launch entry points.**
+
+- Keep shared code and reusable launch files free of robot-specific names and branches.
+- Store robot-specific parameters in `<robot>_description/config/`. Compose shared launches and pass parameters from user-facing entry points in `<robot>_description/launch/`.
+- **Acceptance criterion** — A new robot can reuse existing capabilities without changes to shared code or launch files.
+
 - Robot descriptions own sensor profiles and driver launch files. Keep localization and calibration as consumers. Never switch robot services from a launch file.
 - Keep `core/` **100% vendor-agnostic** (zero Unitree/Booster SDK headers or dependencies).
 - Keep vendor SDKs and message dependencies isolated in `hardware/` and `third_party/`.

@@ -36,7 +36,7 @@ ros2 launch go2_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 
 默认关闭低层写入。若要驱动隔离的仿真器，先确认 ROS 域中没有实机，再显式开启写入。
 
-无手柄时，启动控制栈时加上 `enable_teleop:=false`，在另一个已加载仿真环境的终端运行 `ros2 run legged_keyboard_teleop keyboard_teleop go2`。按 `1` 站立，等待约 5 秒后按 `3` 切换 RL，使用 WASD 移动。详见[键盘遥控面板](keyboard-teleop.md)。
+无手柄时，启动控制栈时加上 `enable_teleop:=false`，在另一个已加载仿真环境的终端运行 `ros2 launch go2_description keyboard_teleop.launch.py`。按 `1` 站立，等待约 5 秒后按 `3` 切换 RL，使用 WASD 移动。详见[键盘遥控面板](keyboard-teleop.md)。
 
 默认手柄按键：
 
