@@ -12,6 +12,10 @@ The SDK build uses [livox_sdk.map](../scripts/setup/livox_sdk.map) to keep the b
 
 For GPU elevation, run `src/legged_ros2/scripts/setup/elevation_venv.sh` separately from the workspace root. It creates `.venv_elevation` beside `src/` and runs a GPU smoke test.
 
+## MuJoCo 4 and Studio
+
+From the workspace root, run `src/legged_ros2/scripts/setup/mujoco4.sh` and `src/legged_ros2/scripts/setup/mujoco_models.py` before building. The optional `src/legged_ros2/scripts/setup/mujoco_studio.sh` builds the C++ frontend against MuJoCo 4.1.0 source and stages its executable, assets and matching library in `third_party/legged-studio-4.1.0/`. This build is independent of colcon and needs no Python Studio environment. See the [Studio launch and controls](../docs/mujoco4.md).
+
 ## Unitree Sim2Sim
 
 The optional [unitree_sim.repos](../unitree_sim.repos) pins the simulator and SDK separately from the ROS message dependencies in [deps.repos](../deps.repos). Use Bash or Zsh on Linux x86_64 or aarch64. The simulator needs an OpenGL display. Run these commands from the repository root.
