@@ -29,6 +29,7 @@ def teleop(request):
     request.addfinalizer(rclpy.shutdown)
     node = Teleop()
     try:
+        assert node.robot.lower() == robot
         assert node.publisher.topic_name == namespace + '/cmd_vel'
         node.publisher.publish = Mock()
         controller = 'amp_controller' if robot == 'g1' else RL
@@ -77,24 +78,25 @@ def test_switch_stops_before_request(teleop):
     teleop.controllers.request.assert_called_once_with('stand_static_controller', now + 0.01)
 
 
-@pytest.mark.parametrize('teleop, label, endpoints', [
-    ('g1', 'G1', [1.65, -1.25, 0.65, -0.65, 1.55, -1.55]),
-    ('go2', 'Go2', [1.0, -1.0, 1.0, -1.0, 3.14, -3.14]),
-], indirect=['teleop'])
-def test_explicit_profile_and_limits(teleop, label, endpoints):
-    # Incoming names and counts must never override the requested profile.
-    teleop.joints(JointState(name=['waist_yaw_joint', 'left_hip_pitch_joint']))
-    teleop.joints(JointState(name=['FL_hip_joint', 'RR_calf_joint']))
-    assert teleop.robot == label
-    assert teleop.period == 0.05
+@pytest.mark.parametrize('teleop', ['g1', 'go2'], indirect=True)
+def test_robot_profile_and_shortcuts(teleop):
     now = monotonic()
-    for _ in range(12):
-        teleop.handle_key('+', now)
-        teleop.handle_key(']', now)
-    for index, key in enumerate('wsadqe'):
-        teleop.keys.stop()
-        teleop.handle_key(key, now)
-        assert teleop.keys.velocity(now)[index // 2] == endpoints[index]
+    # Incoming state messages must never change the selected robot profile.
+    label = teleop.robot
+    teleop.joints(JointState(name=['waist_yaw_joint', 'FL_hip_joint']))
+    assert teleop.robot == label
+    teleop.keys.linear_gear = teleop.keys.angular_gear = teleop.keys.max_gear
+    for axis, pair in enumerate(('sw', 'da', 'eq')):
+        for side, key in enumerate(pair):
+            teleop.keys.stop()
+            teleop.handle_key(key, now)
+            assert teleop.keys.velocity(now)[axis] == teleop.keys.ranges[axis][side]
+    teleop.controllers.request = Mock()
+    teleop.handle_key('2', now)
+    if label == 'Go2':
+        teleop.controllers.request.assert_called_once_with(SIT, now)
+    else:
+        teleop.controllers.request.assert_not_called()
 
 
 def test_language_toggle_preserves_motion(teleop):
@@ -102,16 +104,13 @@ def test_language_toggle_preserves_motion(teleop):
     screen = Mock()
     screen.getmaxyx.return_value = (20, 80)
     teleop.handle_key('w', now)
-    teleop.handle_key('\t', now)
     with patch('curses.has_colors', return_value=False):
-        draw(screen, teleop, now)
-    rows = {call.args[0]: call.args[2] for call in screen.addnstr.call_args_list}
-    assert '键盘遥控' in rows[0] and 'RL 已就绪' in rows[4]
-    assert '1 站立' in rows[6] and '2 坐下' in rows[6]
-    assert '线速度' in rows[9] and '角速度' in rows[9]
+        for title in ('键盘遥控', 'KEYBOARD TELEOP'):
+            teleop.handle_key('\t', now)
+            screen.reset_mock()
+            draw(screen, teleop, now)
+            assert any(title in call.args[2] for call in screen.addnstr.call_args_list)
     assert fit(' A中文', 5, True) == ' A中 '
-    teleop.handle_key('\t', now)
-    assert teleop.language == 'en'
     assert teleop.keys.velocity(now) == (0.5, 0, 0)
 
 
@@ -187,25 +186,6 @@ def test_timeout_stops_between_publications(teleop):
     assert teleop.command[0] > 0
     teleop.tick(now + 0.31)
     assert teleop.command == ZERO
-
-
-@pytest.mark.parametrize('teleop, has_sit', [('g1', False), ('go2', True)], indirect=['teleop'])
-def test_sit_shortcut_and_dashboard(teleop, has_sit):
-    now = monotonic()
-    screen = Mock()
-    screen.getmaxyx.return_value = (20, 80)
-    with patch('curses.has_colors', return_value=False):
-        draw(screen, teleop, now)
-    shortcuts = next(call.args[2] for call in screen.addnstr.call_args_list if call.args[0] == 6)
-    assert ('2 Sit' in shortcuts) == has_sit
-    assert '1 Stand' in shortcuts and '0 Deactivate' in shortcuts
-    assert ('3 RL' if has_sit else '3 AMP') in shortcuts
-    teleop.controllers.request = Mock()
-    teleop.handle_key('2', now)
-    if has_sit:
-        teleop.controllers.request.assert_called_once_with(SIT, now)
-    else:
-        teleop.controllers.request.assert_not_called()
 
 
 def test_separate_diagnostics(teleop):

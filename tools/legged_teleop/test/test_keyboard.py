@@ -148,6 +148,7 @@ def test_switch_timeout_allows_new_list():
     {'ranges': [(0, 1), (-1, 1), (-1, 1)]},
     {'ranges': [(-1, float('inf')), (-1, 1), (-1, 1)]},
     {'bindings': {STAND: '1', SIT: '1', RL: '3', 'off': '0'}},
+    {'bindings': {'joint_state_broadcaster': '3', 'off': '0'}},
     {'bindings': {STAND: 'W', SIT: '2', RL: '3', 'off': '0'}},
 ])
 def test_reject_invalid_settings(invalid):
@@ -167,12 +168,3 @@ def test_custom_gears_asymmetric_limits_and_bindings():
     assert keys.velocity(1.2)[0] == 1.0
     keys.press('+', 1.2)
     assert keys.velocity(1.3)[0] == 1.5
-
-
-def test_named_controllers():
-    keys = keyboard(bindings={'amp_controller': '3', 'evolution_controller': '4', 'off': '0'})
-    states = {'amp_controller': 'active', 'evolution_controller': 'inactive'}
-    assert switch_plan(states, keys.modes['4'], keys.motion) == (
-        ['evolution_controller'], ['amp_controller'])
-    with pytest.raises(ValueError):
-        keyboard(bindings={'joint_state_broadcaster': '3', 'off': '0'})

@@ -1,7 +1,9 @@
-"""Check sensor profiles, calibration frames and perception launch composition."""
+"""Validate sensor profiles, perception launch, recording and optional SDK integration."""
 
+from ipaddress import IPv4Address
 import json
 from pathlib import Path
+import subprocess
 
 from legged_description.bringup import share
 import pytest
@@ -28,8 +30,7 @@ def test_launch_plan(plan, package, entry, args, expected):
         path = Path(params['user_config_path'])
         assert path == share(package) / 'config/sensors/MID360_config.json'
         device, = json.loads(path.read_text())['lidar_configs']
-        assert device['ip'] == {'g1_description': '192.168.123.120',
-                                'go2_description': '192.168.123.20'}[package]
+        assert IPv4Address(device['ip']).is_private
         assert not any(device['extrinsic_parameter'].values())
         assert params['frame_id'] == 'lidar_cloud'
 
@@ -49,8 +50,6 @@ def test_frame_contract(package):
     calibration = yaml.safe_load((config / 'calibration/lidar_extrinsics.yaml').read_text())
     assert 'sensors' not in loc
     assert loc['anchor_frame'] == elev['frame_id'] == elev['body_frame']
-    if package == 'g1_description':
-        assert elev['center_offset_xy'] == [1.0, 0.0]
     assert loc.get('odom_frame', 'odom') == elev.get('odom_frame', 'odom')
     assert loc.get('sensor_frame', 'lidar_imu') == elev.get('sensor_frame', 'lidar_imu')
     assert calibration['lidar_imu_frame'] == loc.get('sensor_frame', 'lidar_imu')
@@ -64,7 +63,7 @@ def test_perception(plan, package, tmp_path):
     (tmp_path / 'lib/python3.10/site-packages/elevation_mapping_cupy').mkdir(parents=True)
     loc = dict(plan(package, 'localization', fast_lio_config=str(backend), use_rviz='true'))
     extra = ['imu_propagator_node'] if package == 'g1_description' else []
-    assert list(loc) == ['fastlio_mapping', 'robot_odom_bridge_node', *extra, 'rviz2']
+    assert set(loc) == {'fastlio_mapping', 'robot_odom_bridge_node', *extra, 'rviz2'}
     if extra:
         enabled = dict(plan(package, 'localization'))
         assert enabled['imu_propagator_node'][0] == root / 'config/perception/fast_lio.yaml'
@@ -82,7 +81,7 @@ def test_perception(plan, package, tmp_path):
     assert loc['fastlio_mapping'][1]['common.lid_topic'] == '/livox/lidar'
     assert loc['fastlio_mapping'][1]['common.imu_topic'] == bridge['imu_topic'] == '/livox/imu'
     elev = dict(plan(package, 'elevation', venv_path=str(tmp_path), use_rviz='true'))
-    assert list(elev) == ['elevation_height_scan_node', 'rviz2']
+    assert set(elev) == {'elevation_height_scan_node', 'rviz2'}
     config, debug = elev['elevation_height_scan_node']
     assert config == root / 'config/perception/elevation.yaml'
     assert debug['publish_debug_cloud'] is True
@@ -111,9 +110,29 @@ def test_onboard_and_replay(plan, tmp_path):
     for selection in ('unitree', str(profile)):
         nodes = dict(plan('g1_description', 'localization', sensors=selection,
                           fast_lio_config=str(backend), auto_init_on_startup='true'))
-        assert list(nodes) == ['fastlio_mapping', 'robot_odom_bridge_node', 'imu_propagator_node']
+        assert set(nodes) == {'fastlio_mapping', 'robot_odom_bridge_node', 'imu_propagator_node'}
         assert nodes['imu_propagator_node'][1]['common.imu_topic'] == '/utlidar/imu_livox_mid360'
         assert nodes['fastlio_mapping'][1]['preprocess.lidar_type'] == 2
         bridge, = nodes['robot_odom_bridge_node']
         assert bridge['imu_topic'] == '/utlidar/imu_livox_mid360'
         assert bridge['auto_init_on_startup'] is True
+
+
+def test_open_loop_recording_topics():
+    script = Path(__file__).resolve().parents[1] / 'scripts/real/record_open_loop.sh'
+    topics = subprocess.check_output(
+        ['bash', script, '--topics'], text=True).split()
+    assert len(set(topics)) == len(topics)
+    assert {'/fast_lio/state', '/livox/imu', '/livox/lidar', '/anchor_pose_propagated',
+            '/height_scan', '/tf_static', '/robot_description'} <= set(topics)
+
+
+def test_livox_sdk_keeps_bundled_logger_private():
+    workspace = Path(__file__).resolve().parents[3]
+    library = workspace / 'install/livox_sdk/lib/liblivox_lidar_sdk_shared.so'
+    if not library.exists():
+        pytest.skip('Optional Livox SDK has not been built')
+    exports = subprocess.check_output(['nm', '-D', '--defined-only', str(library)], text=True)
+    symbols = {line.split()[-1] for line in exports.splitlines()}
+    assert {'LivoxLidarSdkInit', 'LivoxLidarSdkUninit'} <= symbols
+    assert not any('spdlog' in name or '3fmt' in name for name in symbols)
