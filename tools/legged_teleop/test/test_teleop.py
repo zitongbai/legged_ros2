@@ -5,10 +5,10 @@ from time import monotonic
 from unittest.mock import Mock, patch
 from uuid import uuid4
 
-from legged_teleop.dashboard import draw, fit
-from legged_teleop.key_state import local_keys
+from legged_teleop.terminal.dashboard import draw, fit
+from legged_teleop.terminal.key_state import local_keys
 from legged_teleop.keyboard import ZERO
-from legged_teleop.main import Teleop
+from legged_teleop.control import Teleop
 from legged_msgs.msg import RLDiagnostics
 import pytest
 import rclpy
@@ -132,7 +132,7 @@ def test_release_one_axis_before_next_publish(teleop):
 @pytest.mark.parametrize('remote', ['SSH_CONNECTION', 'TMUX', 'STY'])
 def test_remote_terminal_avoids_x11(remote):
     with patch.dict('os.environ', {'DISPLAY': ':1', 'XDG_SESSION_TYPE': 'x11', remote: '1'},
-                    clear=True), patch('legged_teleop.key_state.X11Keys') as x11:
+                    clear=True), patch('legged_teleop.terminal.key_state.X11Keys') as x11:
         assert local_keys() is None
         x11.assert_not_called()
 

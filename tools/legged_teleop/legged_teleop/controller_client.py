@@ -20,6 +20,13 @@ class Controllers:
     def fresh(self, now):
         return not self.switching and now - self.updated < 1.0
 
+    def refresh(self):
+        """Require a new list request, without disturbing an in-flight switch."""
+        if not self.switching and self.pending is not None:
+            self.listing.remove_pending_request(self.pending)
+            self.pending = None
+        self.next_poll = 0.0
+
     def request(self, target, now):
         if not self.fresh(now):
             return
@@ -35,8 +42,7 @@ class Controllers:
             self.message = 'Already in requested mode'
             return
         # An earlier list reply must never confirm a new switch.
-        if self.pending:
-            self.listing.remove_pending_request(self.pending)
+        self.refresh()
         req = SwitchController.Request()
         req.activate_controllers = start
         req.deactivate_controllers = stop

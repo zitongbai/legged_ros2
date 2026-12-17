@@ -3,7 +3,7 @@
 import ctypes as ct
 import os
 
-from .keyboard import DIRECTIONS
+from ..keyboard import DIRECTIONS
 
 
 class X11Keys:
