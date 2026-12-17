@@ -12,7 +12,6 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, SetParameter
 import yaml
 
-from .controllers import goal_argument
 
 
 def share(package):
@@ -50,8 +49,6 @@ def bringup(package, mode):
                                   choices=['true', 'false']),
             DeclareLaunchArgument('enable_teleop', default_value='true'),
         ])
-    if mode == 'rl':
-        args.append(goal_argument())
     # Keep fixed mode, controller paths and hardware internals out of --show-args.
     hardware = include(
         'legged_unitree_hardware', 'bringup', mode=mode,

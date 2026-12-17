@@ -1,6 +1,6 @@
 #pragma once
 #include <memory>
-#include <std_msgs/msg/empty.hpp>
+#include <std_msgs/msg/header.hpp>
 #include <std_srvs/srv/trigger.hpp>
 #include <vector>
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
@@ -16,7 +16,8 @@ public:
   InputSubscribers(
     const rclcpp_lifecycle::LifecycleNode::SharedPtr & node,
     const core::PolicySpec & spec);
-  void activate();
+  void activate(int64_t activation_ns);
+  void deactivate();
   // The scan view remains valid until the next collect() on the control thread.
   core::ExternalInput collect(int64_t activation_ns);
 
@@ -45,8 +46,8 @@ private:
   std::shared_ptr<Buffer<Motion>> velocity_, odom_, anchor_;
   std::shared_ptr<Buffer<Scan>> scan_;
   std::shared_ptr<Buffer<Motion>> goal_;
-  std::shared_ptr<Buffer<int64_t>> cancel_, reset_;
-  rclcpp_lifecycle::LifecyclePublisher<std_msgs::msg::Empty>::SharedPtr reset_teleop_;
+  std::shared_ptr<Buffer<int64_t>> reset_;
+  rclcpp_lifecycle::LifecyclePublisher<std_msgs::msg::Header>::SharedPtr goal_session_;
   std::string goal_frame_;
   double timeout_ = 0;
   int64_t hold_since_ = -1;

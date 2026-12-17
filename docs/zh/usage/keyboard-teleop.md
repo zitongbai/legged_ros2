@@ -27,7 +27,7 @@ ros2 launch g1_description bringup_sim.launch.py headless:=false
 ros2 launch g1_description keyboard_teleop.launch.py language:=zh
 ```
 
-G1 默认 AMP 从 `policy_pose` 开始。保持 `HELD` 时，在键盘终端按 `3`，等面板显示“RL 已就绪”。切到 **Studio 窗口按空格** 开始物理步进，再回到键盘终端控制运动。**键盘终端的空格** 只清零速度。保持期间物理积分冻结，等待不会让机器人完成站立动作。
+G1 默认 AMP 从 `policy_pose` 开始。保持 `HELD` 时，在键盘终端按 `3`，等面板显示“RL 已就绪”。切到 **Studio 窗口按空格** 开始物理步进，再回到键盘终端控制运动。**键盘终端的空格** 清零速度并取消固定目标。保持期间物理积分冻结，等待不会让机器人完成站立动作。
 
 需要在仿真中使用 G1 Evolution 时，按[地形与感知仿真步骤](../../mujoco4.md#g1-通过键盘使用-evolution)启动并等待高程图，再按 `4`。使用速度转目标时请在 Studio 保持并停用策略后再退出键盘，避免目标断流触发保护。
 
@@ -120,9 +120,10 @@ G1 手柄的 `LB + X` 对应 AMP，`LB + Y` 对应 Evolution。键盘与手柄�
 
 目前 G1 的 AMP 直接消费 `cmd_vel`。以下功能供声明了 [goal_xy_heading](../rl/customization.md#平面目标观测) 的策略使用，切换目标来源不会改变网络的输入结构。
 
-在 `bringup_rl.launch.py` 或 `bringup_sim.launch.py` 中用 `goal_source` 选择 Evolution 的目标来源。用 WASD 或摇杆控制 Evolution 时选 `cmd_vel`。
+G1 的 RL 和仿真入口会自动启动 `goal_manager_node`。即使设置 `enable_teleop:=false` 关闭实机手柄入口，目标管理仍然可用。激活 Evolution 后默认保持当前位置和朝向，重新激活会清空旧目标。
 
-- `pose` 为默认值。在 G1 的定位或高程图 RViz 窗口，用 **2D Goal Pose** 在 `odom` 中点击并拖动确定终点和航向。控制器激活后接收一次 `/goal_pose` 即保持该绝对目标。向 `/<控制器名>/cancel_goal` 发布一次 `std_msgs/msg/Empty` 会重新锁定当前位姿。RViz 的 Fixed goal 箭头只显示最后一次点击，取消后可能仍然可见。
-- `cmd_vel` 额外启动 `velocity_to_goal_node`。使用实机入口和键盘时加 `enable_teleop:=false` 关闭手柄入口。转换节点使用最新的 `/anchor_pose_propagated`，每收到一条 Twist 就发布一次 `/teleop/goal_pose`，可在 RViz 勾选 Teleop goal。两路目标均为 `odom` 下的 PoseStamped。
+- **点选目标**　在 RViz 用 **2D Goal Pose** 点击并拖动，或发送一次带当前时间戳的 `/goal_pose`（`geometry_msgs/msg/PoseStamped`，坐标系为 `odom`）。空闲键盘或手柄发出的零速度不会取消该目标。
+- **速度遥控**　非零 `/cmd_vel` 会接管目标。松键归零或超过 0.3 秒未收到速度时，锁定当时的位置和朝向。重新点选前先松开方向键，否则下一个非零速度会再次接管。
+- **取消目标**　在键盘终端按空格，或向 `/goal_manager/cancel_goal` 发布一次 `std_msgs/msg/Empty`。G1 也保留了原来的 `/evolution_controller/cancel_goal`。
 
-[G1 参数](../../../robots/g1_description/config/goal_teleop.yaml) 将机身平面速度乘以 2 秒，按向量长度限制到 1.5 米，再按当前偏航转到世界坐标。角速度乘以 1.5 秒，限制在 ±1 弧度。第一次收到零速度时锁定当前位置和朝向，后续零速度维持该目标。若速度断流或位姿过期，转换节点停止发布。收到第一条遥控目标后，目标超过 `goal_timeout_s`（默认 0.5 秒）将触发控制器阻尼保护，需重新激活。
+[目标管理配置](../../../robots/g1_description/config/goal_manager.yaml) 将机身平面速度乘以 2 秒，按向量长度限制到 1.5 米，再按当前偏航转到世界坐标。角速度乘以 1.5 秒，限制在 ±1 弧度。节点按 50 Hz 发布 `/goal_reference`，可在 RViz 查看 **Goal reference**。若 `/anchor_pose_propagated` 超过 0.2 秒未更新，节点停止发布。控制器超过 0.5 秒收不到有效目标会触发阻尼保护，需恢复输入后重新激活。

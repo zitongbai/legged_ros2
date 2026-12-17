@@ -14,6 +14,7 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.signals import SignalHandlerOptions
 from sensor_msgs.msg import JointState
+from std_msgs.msg import Empty
 from std_srvs.srv import Trigger
 
 from .controller_client import Controllers
@@ -62,6 +63,7 @@ class Teleop(Node):
         self.checks = {name: self.create_client(Trigger, f'{name}/check_perception')
                        for name in guarded}
         self.check = None
+        self.cancel_goal = self.create_publisher(Empty, 'goal_manager/cancel_goal', 1)
         self.publisher = self.create_publisher(Twist, 'cmd_vel', 1)
         self.create_subscription(JointState, 'joint_states', self.joints, qos_profile_sensor_data)
         for name in self.velocity:
@@ -164,6 +166,7 @@ class Teleop(Node):
                 self.diag_time.clear()
                 self.request_switch(self.keys.modes[key], now)
         elif key == ' ':
+            self.cancel_goal.publish(Empty())
             self.cancel_check()
             self.stop()
             self.controllers.message = ''

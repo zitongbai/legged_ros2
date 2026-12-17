@@ -91,7 +91,7 @@ G1 和 Go2 共用 `flat`、`stairs` 和 `lio`。传入 `scene:=场景名` 时，
 ```zsh
 ros2 launch g1_description bringup_sim.launch.py headless:=false \
   scene:=stepping_stones_horizontal perception:=height_scan \
-  show_height_scan:=true goal_source:=pose
+  show_height_scan:=true
 ```
 
 等到启动完成、`evolution_controller` 已加载且 `/height_scan` 持续发布后，在终端二激活策略。等到诊断显示 `safety_triggered: false` 后，在 Studio 按空格运行物理仿真。
@@ -108,7 +108,7 @@ ros2 topic pub --once /goal_pose geometry_msgs/msg/PoseStamped \
   '{header: {stamp: now, frame_id: odom}, pose: {position: {x: 4.1376, y: -0.2725}, orientation: {w: 1.0}}}'
 ```
 
-下表的终点仅适用于**单项场景**，单位为米。坑深从起点台面向下量。上下成对的路线在最高处共用一个平台，终点回到起点高度。要手动控制，改用 `goal_source:=cmd_vel` 并按下文的键盘流程操作。
+下表的终点仅适用于**单项场景**，单位为米。坑深从起点台面向下量。上下成对的路线在最高处共用一个平台，终点回到起点高度。同一次启动中也可按下文的键盘流程手动接管。
 
 | `scene` | 路线 | 终点 (x, y) | 几何特征 |
 |---|---|---|---|
@@ -172,14 +172,14 @@ G1 仿真和实机 RL 入口共用 [rl.yaml](../robots/g1_description/config/ros
 
 ```zsh
 ros2 launch g1_description bringup_sim.launch.py headless:=false \
-  perception:=height_scan goal_source:=cmd_vel show_height_scan:=true
+  perception:=height_scan show_height_scan:=true
 ```
 
 完整链路需要 [FAST-LIO 和高程建图依赖](zh/mapping/perception.md)。`mapping:=true` 会启动 FAST-LIO、里程计桥接、按机型配置的 IMU 传播和 GPU 高程图。可追加 `use_rviz:=true` 显示建图结果。此时不再单独启动雷达驱动、定位或高程节点。
 
 ```zsh
 ros2 launch g1_description bringup_sim.launch.py headless:=false \
-  perception:=both mapping:=true goal_source:=cmd_vel
+  perception:=both mapping:=true
 ```
 
 在第二个终端中先等到有效高程连续发布数秒，再启动[键盘面板](zh/usage/keyboard-teleop.md)。`ros2 topic hz` 可用 Ctrl+C 结束。建图刚启动时出现少量无效格点过多的警告，通常需要等待地图覆盖足够的地面。
@@ -191,7 +191,7 @@ ros2 launch g1_description keyboard_teleop.launch.py language:=zh
 
 1. Studio 保持 `HELD`。在键盘终端按 `4` 激活 `evolution_controller`，确认面板显示已就绪。按 `3` 仍可选择平地 AMP。
 2. 切到 Studio 按空格开始物理步进。回到键盘终端按住 `W` 前进。键盘空格清零速度，Studio 空格切换保持。
-3. 在 `goal_source:=cmd_vel` 下，键盘需要持续发送速度，零速度也要持续发布。**先停车、在 Studio 保持、在键盘按 0 停用控制器，再退出键盘**。运动中直接关掉键盘会让目标断流，超过默认 0.5 s 会触发 `invalid_goal`，机器人可能摔倒。默认 `goal_source:=pose` 则接收 `/goal_pose`，激活后未给目标时保持当前位置。
+3. Evolution 激活后可点选目标或用键盘控制。非零速度接管目标，松键或速度断流 0.3 秒后锁定当前位姿。键盘终端按空格也可取消点选目标。**先停车、在 Studio 保持、在键盘按 0 停用控制器，再退出键盘**。详见[目标管理](zh/usage/keyboard-teleop.md#平面目标模式)。
 4. 复位前也要先保持并停用控制器。按 Studio 的 Backspace 或调用 `/sim/reset`。仿真器丢弃未完成的点云并请求里程计重置。统一启动的建图链路会清除高程缓存并重启本次启动的 FAST-LIO 及 IMU 传播进程。等待新的位姿和高程稳定后再激活。保护锁存后也需要先停用再激活控制器。
 
 **台阶测试** 使用 `stairs` 和真值高程时，G1 Evolution从初始位置接收 0.5 m/s 前进指令约 3.4 秒后清零，登上 30 cm 平台并站稳。另一次用 0.25 m/s 指令持续约 6.5 秒，机器人登上平台后从另一端走下。速度指令会先转换成跟随目标，实际速度有偏差。平台在 x = 3.4 m 处结束，注意提前停车。雷达建图行走测试在 `lio` 平直通道完成。

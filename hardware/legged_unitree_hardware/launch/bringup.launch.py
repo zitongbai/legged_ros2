@@ -8,7 +8,7 @@ from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
-from legged_description.controllers import controller_layers, goal_adapter, goal_argument, LAYERS
+from legged_description.controllers import controller_layers, goal_manager, LAYERS
 import xacro
 import yaml
 
@@ -27,13 +27,9 @@ def make_nodes(context):
         'enable_lowlevel_write': write, 'lidar_extrinsics_file': str(calibration.absolute()),
     })
     description = {'robot_description': ParameterValue(model.toxml(), value_type=str)}
-    source = LaunchConfiguration('goal_source', default='pose').perform(context)
-    control = description.copy()
-    if mode == 'rl':
-        control['goal_source'] = source
     nodes = [
         Node(package='controller_manager', executable='ros2_control_node',
-             parameters=[control, *map(str, configs)], output='screen',
+             parameters=[description, *map(str, configs)], output='screen',
              remappings=[('~/robot_description', '/robot_description')]),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
              parameters=[description, {'publish_frequency': 100.0}]),
@@ -44,7 +40,7 @@ def make_nodes(context):
              condition=IfCondition(LaunchConfiguration('use_rqt_cm'))),
     ]
     if mode == 'rl':
-        nodes.extend(goal_adapter(directory, source))
+        nodes.extend(goal_manager(directory))
     if mode != 'broadcasters_only' and IfCondition(
             LaunchConfiguration('enable_teleop', default='true')).evaluate(context):
         with Path(LaunchConfiguration('teleop_file').perform(context)).open() as stream:
@@ -65,7 +61,6 @@ def make_nodes(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('mode', choices=list(LAYERS)),
-        goal_argument(),
         DeclareLaunchArgument('model_file'),
         DeclareLaunchArgument('controllers_dir'),
         DeclareLaunchArgument('joy_bridge'),

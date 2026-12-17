@@ -10,6 +10,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/RLDiagnostics.msg"
   "msg/SimLowState.msg"
   "msg/SimLowCmd.msg"
+  "msg/GoalStatus.msg"
   DEPENDENCIES std_msgs builtin_interfaces sensor_msgs)
 ament_export_dependencies(rosidl_default_runtime)
 if(BUILD_TESTING)

@@ -9,7 +9,7 @@ from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
-from legged_description.controllers import controller_layers, goal_adapter, goal_argument
+from legged_description.controllers import controller_layers, goal_manager
 from legged_description.bringup import calibration_arg, defaults, include, share
 import xacro
 import yaml
@@ -68,7 +68,6 @@ def _nodes(context, package):
         show_scan = settings.get('studio', {}).get('show_height_scan', False)
         if not isinstance(show_scan, bool):
             raise ValueError('studio.show_height_scan must be boolean')
-    goal = LaunchConfiguration('goal_source').perform(context)
     if not isinstance(sim_time, bool):
         raise ValueError('publish_clock must be boolean')
     description = xacro.process_file(
@@ -120,7 +119,7 @@ def _nodes(context, package):
         Node(
             package='controller_manager',
             executable='ros2_control_node',
-            parameters=[{**params, 'goal_source': goal}, *map(str, layers)],
+            parameters=[params, *map(str, layers)],
             output='screen',
             remappings=[('~/robot_description', '/robot_description')],
             on_exit=_stop_once('Controller manager exited'),
@@ -146,7 +145,7 @@ def _nodes(context, package):
             else:
                 args['use_rviz'] = LaunchConfiguration('use_rviz')
             nodes.append(GroupAction([include(package, entry, **args)]))
-    nodes.extend(goal_adapter(directory, goal, sim_time=sim_time))
+    nodes.extend(goal_manager(directory, sim_time=sim_time))
     return nodes + spawners
 
 
@@ -169,7 +168,6 @@ def bringup_sim(package):
                                   description='Open RViz for the LiDAR mapping pipeline'),
             DeclareLaunchArgument('rviz_config',
                                   default_value=str(share(package) / 'rviz2/elevation.rviz')),
-            goal_argument(),
             calibration_arg(package),
             OpaqueFunction(function=_nodes, args=[package]),
         ]

@@ -1,6 +1,10 @@
-velocity_to_goal:
+goal_manager:
   ros__parameters:
+    session_topic: evolution_controller/goal_session
+    cancel_topic: evolution_controller/cancel_goal
     goal_frame: odom
+    publish_rate_hz: 50.0
+    cmd_vel_timeout_s: 0.3
     anchor_timeout_s: 0.2
     linear_lookahead_s: 2.0
     angular_lookahead_s: 1.5

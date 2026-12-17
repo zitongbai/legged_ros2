@@ -52,4 +52,4 @@ G1 使用 `amp_controller` 和 `evolution_controller`，Go2 使用 `rl_controlle
 
 每个策略周期使用最新锚点偏航，将目标与锚点的世界平面位移旋转到局部坐标，按欧氏距离等比例截断，再拼接相对航向的正弦和余弦。顺序为 `[dx, dy, sin(Δyaw), cos(Δyaw)]`。不使用高度、横滚或俯仰。
 
-G1 设置 `robot.anchor_body: torso_link`，在控制器 YAML 中指定 `anchor_pose_topic: anchor_pose_propagated`。锚点和目标的世界坐标系必须与 `goal_frame`（默认 `odom`）一致。控制器激活后等待新目标期间锁定首个有效锚点。重置里程计时桥接节点发布 `/robot_odom_bridge/odom_reset`，活动的目标策略进入阻尼保护。待定位恢复后重新激活并发送新目标。参见[两种目标来源](../usage/keyboard-teleop.md#平面目标模式)。
+G1 设置 `robot.anchor_body: torso_link`，在控制器 YAML 中指定 `anchor_pose_topic: anchor_pose_propagated`。锚点和目标的世界坐标系必须与 `goal_frame`（默认 `odom`）一致。控制器只订阅 `goal_topic`（默认 `goal_reference`）上的连续目标。激活后等待首帧时暂时锁定首个有效锚点，等待超过 `goal_timeout_s`（默认 0.5 秒）会触发保护。重置里程计时桥接节点发布 `/robot_odom_bridge/odom_reset`，活动的目标策略进入阻尼保护。待定位恢复后重新激活并发送新目标。参见[两种目标来源](../usage/keyboard-teleop.md#平面目标模式)。

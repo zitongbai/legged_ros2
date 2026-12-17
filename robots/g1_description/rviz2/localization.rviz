@@ -85,19 +85,13 @@ Visualization Manager:
       Style: Points
       Size (Pixels): 1
     - Class: rviz_default_plugins/Pose
-      Name: Fixed goal
+      Name: Goal reference
       Enabled: true
       Topic:
-        Value: /goal_pose
-      Shape: Arrow
-      Color: 255; 155; 35
-    - Class: rviz_default_plugins/Pose
-      Name: Teleop goal
-      Enabled: false
-      Topic:
-        Value: /teleop/goal_pose
+        Value: /goal_reference
         Reliability Policy: Best Effort
       Shape: Arrow
+      Color: 255; 155; 35
   Tools:
     - Class: rviz_default_plugins/SetGoal
       Topic:

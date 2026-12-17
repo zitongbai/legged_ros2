@@ -1,6 +1,5 @@
 """Compose the same ros2_control layers and initial states for every backend."""
 
-from launch.actions import DeclareLaunchArgument
 from launch_ros.actions import Node
 import yaml
 
@@ -10,10 +9,6 @@ LAYERS = {
     'static': ('broadcasters', 'static'),
     'rl': ('broadcasters', 'static', 'rl'),
 }
-
-
-def goal_argument():
-    return DeclareLaunchArgument('goal_source', default_value='pose', choices=['pose', 'cmd_vel'])
 
 
 def controller_layers(directory, mode):
@@ -38,11 +33,11 @@ def controller_layers(directory, mode):
     return files, motion, spawners
 
 
-def goal_adapter(directory, source, *, sim_time=None):
-    if source != 'cmd_vel':
+def goal_manager(directory, *, sim_time=None):
+    profile = directory.parent / 'goal_manager.yaml'
+    if not profile.is_file():
         return []
-    profile = directory.parent / 'goal_teleop.yaml'
-    params = [str(profile)] if profile.exists() else []
+    params = [str(profile)]
     if sim_time is not None:
         params.append({'use_sim_time': sim_time})
-    return [Node(package='legged_teleop', executable='velocity_to_goal_node', parameters=params)]
+    return [Node(package='legged_teleop', executable='goal_manager_node', parameters=params)]

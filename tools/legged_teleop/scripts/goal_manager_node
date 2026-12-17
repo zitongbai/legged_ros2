@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from legged_teleop.velocity_to_goal import main
+from legged_teleop.goal_manager import main
 
 if __name__ == "__main__":
     main()

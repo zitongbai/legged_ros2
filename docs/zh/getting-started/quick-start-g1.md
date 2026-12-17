@@ -74,7 +74,7 @@ G1 的 [static.yaml](../../../robots/g1_description/config/ros2_control/static.y
 ros2 launch g1_description bringup_rl.launch.py use_rviz:=true use_rqt_cm:=true
 ```
 
-RL 入口同时加载 `amp_controller`（键盘 `3`、手柄 `LB + X`）和 `evolution_controller`（键盘 `4`、手柄 `LB + Y`），两者初始均为 inactive。Evolution 依赖躯干位姿和高程图，使用速度遥控时还需 `goal_source:=cmd_vel`。下文演示无需感知的平地 AMP。部署时请将 [amp_policy](../../../robots/g1_description/config/rl_policy/amp_policy) 目录中的 `policy.yaml`、`policy.onnx` 和 `policy.onnx.data` 放在一起。可在 `config/ros2_control/rl.yaml` 中修改 `policy_config_path`。详见[策略配置](../rl/customization.md)。
+RL 入口同时加载 `amp_controller`（键盘 `3`、手柄 `LB + X`）和 `evolution_controller`（键盘 `4`、手柄 `LB + Y`），两者初始均为 inactive。Evolution 依赖躯干位姿和高程图，激活后可直接点选目标或使用速度遥控。下文演示无需感知的平地 AMP。部署时请将 [amp_policy](../../../robots/g1_description/config/rl_policy/amp_policy) 目录中的 `policy.yaml`、`policy.onnx` 和 `policy.onnx.data` 放在一起。可在 `config/ros2_control/rl.yaml` 中修改 `policy_config_path`。详见[策略配置](../rl/customization.md)。
 
 ## Unitree Sim2Sim
 

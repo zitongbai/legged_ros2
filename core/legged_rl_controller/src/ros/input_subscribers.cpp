@@ -1,5 +1,6 @@
 #include "legged_rl_controller/ros/input_subscribers.hpp"
 #include <algorithm>
+#include <std_msgs/msg/empty.hpp>
 #include <cmath>
 #include <geometry_msgs/msg/twist.hpp>
 #include <geometry_msgs/msg/pose_stamped.hpp>
@@ -86,20 +87,15 @@ InputSubscribers::InputSubscribers(
   }
   if (spec.need_goal) {
     using Empty = std_msgs::msg::Empty;
-    const auto source = topic("goal_source");
     goal_frame_ = topic("goal_frame");
-    const bool stream = source == "cmd_vel";
-    timeout_ = stream ? node->get_parameter("goal_timeout_s").as_double() : 0;
-    if ((!stream && source != "pose") || goal_frame_.empty() ||
-      (stream && (!std::isfinite(timeout_) || timeout_ <= 0)))
-    {
-      throw std::invalid_argument("Invalid goal source, frame or timeout");
+    timeout_ = node->get_parameter("goal_timeout_s").as_double();
+    if (goal_frame_.empty() || !std::isfinite(timeout_) || timeout_ <= 0) {
+      throw std::invalid_argument("Invalid goal frame or timeout");
     }
     goal_ = std::make_shared<Buffer<Motion>>();
     subscriptions_.push_back(
       node->create_subscription<Anchor>(
-        topic(stream ? "teleop_goal_topic" : "goal_pose_topic"),
-        stream ? qos : rclcpp::QoS(1),
+        topic("goal_topic"), qos,
         [buf = goal_, frame = goal_frame_](const Anchor & msg) {
           Motion sample;
           sample.ns = stamp(msg.header.stamp);
@@ -108,20 +104,13 @@ InputSubscribers::InputSubscribers(
           buf->writeFromNonRT(sample);
         }));
     reset_ = std::make_shared<Buffer<int64_t>>(0);
-    cancel_ = std::make_shared<Buffer<int64_t>>(0);
-    auto listen = [&](const char * key, const auto & buffer) {
-        subscriptions_.push_back(
-          node->create_subscription<Empty>(
-            key, 1, [buffer, clock = clock_](const Empty &) {
-              buffer->writeFromNonRT(clock->now().nanoseconds());
-            }));
-      };
-    listen("robot_odom_bridge/odom_reset", reset_);
-    if (stream) {
-      reset_teleop_ = node->create_publisher<Empty>("teleop/reset_goal", 1);
-    } else {
-      listen("~/cancel_goal", cancel_);
-    }
+    subscriptions_.push_back(
+      node->create_subscription<Empty>(
+        "robot_odom_bridge/odom_reset", 1, [buffer = reset_, clock = clock_](const Empty &) {
+          buffer->writeFromNonRT(clock->now().nanoseconds());
+        }));
+    goal_session_ = node->create_publisher<std_msgs::msg::Header>(
+      "~/goal_session", rclcpp::QoS(1).transient_local());
   }
   if (spec.need_anchor) {
     anchor_ = std::make_shared<Buffer<Motion>>();
@@ -171,12 +160,23 @@ InputSubscribers::InputSubscribers(
   }
 }
 
-void InputSubscribers::activate()
+void InputSubscribers::activate(int64_t activation_ns)
 {
   hold_since_ = -1;
-  if (reset_teleop_) {
-    reset_teleop_->on_activate();
-    reset_teleop_->publish(std_msgs::msg::Empty{});
+  if (goal_session_) {
+    std_msgs::msg::Header session;
+    session.stamp = rclcpp::Time(activation_ns);
+    session.frame_id = goal_frame_;
+    goal_session_->on_activate();
+    goal_session_->publish(session);
+  }
+}
+
+void InputSubscribers::deactivate()
+{
+  if (goal_session_) {
+    goal_session_->publish(std_msgs::msg::Header{});
+    goal_session_->on_deactivate();
   }
 }
 
@@ -224,15 +224,15 @@ core::ExternalInput InputSubscribers::collect(int64_t activation_ns)
       e.has_anchor_pose = false;
       return e;
     }
-    const auto since = std::max(activation_ns, *cancel_->readFromRT());
-    if (goal->ns > since) {
+    if (goal->ns > activation_ns) {
       e.has_goal = goal->valid && goal->ns <= now_ns &&
-        (!reset_teleop_ || goal->age(now_ns) <= timeout_);
+        goal->age(now_ns) <= timeout_;
       e.goal_pos_w = goal->position;
       e.goal_quat_w = goal->rotation;
-    } else if (e.has_anchor_pose) {
-      if (hold_since_ != since) {
-        hold_since_ = since;
+    } else if (e.has_anchor_pose && (now_ns - activation_ns) * 1e-9 <= timeout_) {
+      // Hold only during startup while waiting for the first reference.
+      if (hold_since_ != activation_ns) {
+        hold_since_ = activation_ns;
         hold_position_ = e.anchor_pos_w;
         hold_rotation_ = e.anchor_quat_w;
       }

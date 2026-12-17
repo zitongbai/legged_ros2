@@ -204,6 +204,8 @@ def test_simulation_launch(plan, package):
         'ros2_control/hardware/plugin').startswith('legged_unitree_hardware/')
 
     g1 = package == 'g1_description'
+    assert ('goal_manager_node' in dict(sim)) == g1
+    assert ('goal_manager_node' in dict(hw)) == g1
     params, = dict(sim)['legged_mujoco_sim']
     config = yaml.safe_load(Path(params['config_file']).read_text())
     expected = ('package://g1_description/mjcf/scenes/arena_training.xml' if g1 else
@@ -308,17 +310,6 @@ def test_sim_height_visualization(plan, package, tmp_path):
     assert sim['legged_mujoco_sim'][0]['show_height_scan']
     sim = dict(plan(package, 'bringup_sim', **args, show_height_scan='false'))
     assert not sim['legged_mujoco_sim'][0]['show_height_scan']
-
-
-@pytest.mark.parametrize('source', ['pose', 'cmd_vel'])
-def test_common_control_stack(plan, package, source):
-    hw = plan(package, 'bringup_rl', goal_source=source)
-    sim = plan(package, 'bringup_sim', perception='none', goal_source=source)
-    assert dict(sim)['ros2_control_node'][1:] == dict(hw)['ros2_control_node'][1:]
-    assert [p for n, p in sim if n == 'spawner'] == [p for n, p in hw if n == 'spawner']
-    for nodes in [hw, sim]:
-        assert dict(nodes)['ros2_control_node'][0]['goal_source'] == source
-        assert ('velocity_to_goal_node' in dict(nodes)) == (source == 'cmd_vel')
 
 
 def test_policy_bundles(package):

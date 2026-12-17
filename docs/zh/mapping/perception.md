@@ -82,7 +82,7 @@ Go2 将包名替换为 `go2_description`。广播入口固定只读，传入 `en
 - 定位用 `rviz2/localization.rviz`。G1 默认以 `odom` 为固定帧，启动状态广播并等待自动初始化完成后，机器人模型和点云会一起显示。初始化前若只看雷达，可临时将固定帧切到 `camera_init`。Go2 仍默认使用 `camera_init`。
 - 高程用 `ros2 launch g1_description elevation.launch.py use_rviz:=true`，加载 `rviz2/elevation.rviz`。固定帧为 `odom`，自动开启调试点云，可显式传 `publish_debug_cloud:=false` 关闭。等待地面初始化后检查采样点与原始场景的重合情况。
 
-机型包通过 [共享启动代码](../../../robots/legged_description/legged_description/launch.py) 传入文件路径。直接调用通用 `legged_mapping` 定位入口时必须提供 `config_file` 和 `sensors` 两个文件路径，通用 `legged_elevation` 入口只要求 `config_file`。通用入口不再解析 `robot`。
+机型包通过 [共享启动代码](../../../robots/legged_description/legged_description/bringup.py) 传入文件路径。直接调用通用 `legged_mapping` 定位入口时必须提供 `config_file` 和 `sensors` 两个文件路径，通用 `legged_elevation` 入口只要求 `config_file`。通用入口不再解析 `robot`。
 
 - `config/launch.yaml` 中的 `sensors` 是传感器与定位共用的默认值。机型定位入口通过 `sensors:=名称` 读取本机型的 `config/sensors/名称.yaml`，也可传入绝对文件路径回放。FAST-LIO 和桥接节点使用同一份 `lidar.imu_topic`。
 - `localization.yaml` 维护根与锚点坐标系、足底接触点、初始化方式和 `fast_lio_config`。

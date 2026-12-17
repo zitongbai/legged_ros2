@@ -82,7 +82,7 @@ ros2 launch g1_description bringup_sim.launch.py headless:=false
 # For Go2, use go2_description in place of g1_description.
 ```
 
-G1 hardware and MuJoCo 4 load AMP and Evolution from the same [RL registry](robots/g1_description/config/ros2_control/rl.yaml). Both start inactive. Select AMP with `3` or Evolution with `4` after pose and height data are ready. Set `goal_source:=cmd_vel` for keyboard steering with Evolution. The default `pose` accepts an odom goal.
+G1 hardware and MuJoCo 4 load AMP and Evolution from the same [RL registry](robots/g1_description/config/ros2_control/rl.yaml). Both start inactive. Select AMP with `3` or Evolution with `4` after pose and height data are ready. Evolution accepts one-shot odom goals on `/goal_pose` and keyboard or joystick steering on `/cmd_vel` in the same run. The [goal manager](robots/g1_description/config/goal_manager.yaml) publishes the active target on `/goal_reference`.
 
 G1 starts in the [combined terrain arena](docs/mujoco4.md#综合训练场). Go2 starts on flat ground. Both support `flat`, `stairs` and `lio`. For G1, choose a [standalone course](docs/mujoco4.md#单项地形) such as `scene:=stepping_stones_horizontal` or `scene:=slope`. Use `perception:=height_scan` for ground truth or `perception:=both mapping:=true` to compare simulated LiDAR mapping with ground truth. Use `show_height_scan:=true` or press `H` in Studio to display ground-truth sample points. With mapping enabled, `use_rviz:=true` opens the LiDAR map in RViz. Use `scene:=flat` for an empty plane. See [G1 Evolution and keyboard control](docs/mujoco4.md#g1-通过键盘使用-evolution) for startup and reset steps.
 
