@@ -6,6 +6,6 @@
   </visual>
   <worldbody>
     <geom type="box" name="floor" pos="0 0 -0.4622" size="57 57 0.05" material="ground"/>
-    <include file="tracks/pallets_random_height.xml"/>
+    <include file="terrains/pallets_random_height.xml"/>
   </worldbody>
 </mujoco>

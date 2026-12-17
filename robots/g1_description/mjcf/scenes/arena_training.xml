@@ -26,10 +26,10 @@
     <geom name="pallets_horizontal_floor" type="box" pos="-6.675 -5.5 -1.619" size="4.675 1.25 0.125" material="ground"/>
     <geom name="pallets_random_height_floor" type="box" pos="-6.675 -8.2 -0.5372" size="4.675 1.45 0.125" material="ground"/>
     <frame pos="3.2 0 0">
-      <include file="tracks/slope.xml"/>
+      <include file="terrains/slope.xml"/>
     </frame>
     <frame pos="3.2 3.8 0">
-      <include file="tracks/stairs_up_down.xml"/>
+      <include file="terrains/stairs_up_down.xml"/>
     </frame>
     <frame name="stairs" pos="1 7.3 0">
       <geom type="box" pos="1.20 0 0.05" size="0.20 0.85 0.05" rgba="0.52 0.62 0.70 1"/>
@@ -37,28 +37,28 @@
       <geom type="box" pos="2.60 0 0.15" size="0.80 0.85 0.15" rgba="0.52 0.62 0.70 1"/>
     </frame>
     <frame pos="3.2 -3.5 0">
-      <include file="tracks/rough.xml"/>
+      <include file="terrains/rough.xml"/>
     </frame>
     <frame pos="2 -7.5 0">
-      <include file="tracks/platforms.xml"/>
+      <include file="terrains/platforms.xml"/>
     </frame>
     <frame pos="-2.5 3 0" quat="0 0 0 1">
-      <include file="tracks/stepping_stones_up_down.xml"/>
+      <include file="terrains/stepping_stones_up_down.xml"/>
     </frame>
     <frame pos="-2.5 5.5 0" quat="0 0 0 1">
-      <include file="tracks/stepping_stones_horizontal.xml"/>
+      <include file="terrains/stepping_stones_horizontal.xml"/>
     </frame>
     <frame pos="-2.5 8 0" quat="0 0 0 1">
-      <include file="tracks/stepping_stones_random_height.xml"/>
+      <include file="terrains/stepping_stones_random_height.xml"/>
     </frame>
     <frame pos="-2.5 -3 0" quat="0 0 0 1">
-      <include file="tracks/pallets_up_down.xml"/>
+      <include file="terrains/pallets_up_down.xml"/>
     </frame>
     <frame pos="-2.5 -5.5 0" quat="0 0 0 1">
-      <include file="tracks/pallets_horizontal.xml"/>
+      <include file="terrains/pallets_horizontal.xml"/>
     </frame>
     <frame pos="-2.5 -8 0" quat="0 0 0 1">
-      <include file="tracks/pallets_random_height.xml"/>
+      <include file="terrains/pallets_random_height.xml"/>
     </frame>
     <frame name="landmarks">
       <geom type="box" pos="-13 0 1.35" size="0.12 3.6 1.35" rgba="0.49 0.59 0.68 1"/>

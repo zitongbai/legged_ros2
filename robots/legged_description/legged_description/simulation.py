@@ -34,11 +34,16 @@ def _nodes(context, package):
     scene = LaunchConfiguration('scene').perform(context)
     if scene and not scene.startswith('package://'):
         if Path(scene).name == scene and not scene.endswith('.xml'):
-            path = share('legged_mujoco_sim') / 'scenes' / f'arena_{scene}.xml'
+            filename = f'arena_{scene}.xml'
+            local = root / 'mjcf/scenes' / filename
+            common = share('legged_mujoco_sim') / 'scenes' / filename
+            path = local if local.is_file() else common
+            if not path.is_file():
+                raise FileNotFoundError(f'Missing MJCF scene: tried {local} and {common}')
         else:
             path = Path(scene).expanduser().absolute()
-        if not path.is_file():
-            raise FileNotFoundError(f'Missing MJCF scene: {path}')
+            if not path.is_file():
+                raise FileNotFoundError(f'Missing MJCF scene: {path}')
         scene = str(path)
     perception = LaunchConfiguration('perception').perform(context)
     if not perception:

@@ -8,11 +8,27 @@
 
 int main(int argc, char ** argv)
 {
-  if (argc != 2) {return 2;}
+  const bool terrain = argc == 3 && std::string(argv[2]) == "--heights";
+  if (argc != 2 && !terrain) {return 2;}
   char error[2048] = {};
   mjModel * m = mj_loadXML(argv[1], nullptr, error, sizeof(error));
   if (!m) {std::cerr << error << '\n'; return 1;}
   mjData * d = mj_makeData(m);
+  if (terrain) {
+    mj_forward(m, d);
+    constexpr mjtByte environment[mjNGROUP] = {1};
+    constexpr mjtNum down[] = {0, 0, -1};
+    mjtNum origin[] = {0, 0, 3};
+    while (std::cin >> origin[0] >> origin[1]) {
+      int id;
+      const auto distance = mj_ray(m, d, origin, down, environment, 1, -1, &id, nullptr);
+      if (distance < 0) {return 7;}
+      std::cout << std::setprecision(17) << origin[2] - distance << '\n';
+    }
+    mj_deleteData(d);
+    mj_deleteModel(m);
+    return 0;
+  }
   auto id = [&](mjtObj type, const std::string & name) {
       int idx = mj_name2id(m, type, name.c_str());
       if (idx < 0) {throw std::runtime_error("Unknown: " + name);}

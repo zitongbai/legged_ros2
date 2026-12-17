@@ -43,7 +43,7 @@ source install/local_setup.zsh
 export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=195
 ```
 
-在终端一启动 G1，Go2 则将包名改为 `go2_description`。此处的 AMP 平地示例指定 `scene:=flat`，省略该参数会进入综合训练场。
+在终端一启动 G1，Go2 则将包名改为 `go2_description`。此处的 AMP 平地示例指定 `scene:=flat`，省略该参数时 G1 进入综合训练场，Go2 使用平地。
 
 ```zsh
 unset LIBGL_ALWAYS_SOFTWARE __GLX_VENDOR_LIBRARY_NAME
@@ -86,7 +86,7 @@ ros2 service call /sim/reset std_srvs/srv/Trigger "{}"
 
 ### 单项地形
 
-在 G1 或 Go2 的启动命令中传入 `scene:=场景名`，机器人直接出现在该路线起点，面向 +X。切换路线需要重新启动，复位会回到当前路线的起点。用 G1 测试水平踏石时，可在终端一运行下面的命令。先按上文设置两个终端的 ROS 环境。
+G1 和 Go2 共用 `flat`、`stairs` 和 `lio`。传入 `scene:=场景名` 时，启动文件先查找当前机型的 `mjcf/scenes/arena_<场景名>.xml`，再查找公共包 `legged_mujoco_sim/scenes/`。下表中的路线由 G1 提供，机器人直接出现在路线起点，面向 +X。切换路线需要重新启动，复位会回到当前路线的起点。用 G1 测试水平踏石时，可在终端一运行下面的命令。先按上文设置两个终端的 ROS 环境。
 
 ```zsh
 ros2 launch g1_description bringup_sim.launch.py headless:=false \
@@ -125,7 +125,7 @@ ros2 topic pub --once /goal_pose geometry_msgs/msg/PoseStamped \
 
 #### 场景几何
 
-[路线文件](../sim/legged_mujoco_sim/scenes/tracks/)为静态 MJCF，重复启动时几何布局保持一致。
+[地形组件](../robots/g1_description/mjcf/scenes/terrains/)为静态 MJCF，重复启动时几何布局保持一致。
 
 - 踏石和托盘的尺寸、朝向和高度随路线变化。起点和终点各为 1 × 1 m，上下成对时中台也是 1 × 1 m。台面之间没有连续支撑，射线穿过空隙会命中坑底。
 - 各路线的坑深固定。上下踏石从中台量到坑底约 1.964 m。
@@ -133,7 +133,7 @@ ros2 topic pub --once /goal_pose geometry_msgs/msg/PoseStamped \
 
 ### 综合训练场
 
-省略 `scene` 或指定 `scene:=training` 会进入[综合训练场](../sim/legged_mujoco_sim/scenes/arena_training.xml)。G1 和 Go2 出生在原点，面向 +X。默认关闭额外感知，运动控制器初始未激活。Studio 中滚轮拉近，按 R 回到全景。
+G1 省略 `scene` 或指定 `scene:=training` 会进入[综合训练场](../robots/g1_description/mjcf/scenes/arena_training.xml)。机器人出生在原点，面向 +X。默认关闭额外感知，运动控制器初始未激活。Studio 中滚轮拉近，按 R 回到全景。
 
 沿 4 m 宽的中央通道横移，面向 +X 或 −X 即可换路线。综合场与单项场景引用相同的路线文件，踏石和托盘各自保留对应的坑深。相邻路线和通道会出现在扫描边缘，比较策略输入时优先用单项场景。
 

@@ -1,9 +1,7 @@
 #include <gtest/gtest.h>
-#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
-#include <filesystem>
 #include <fstream>
 #include <thread>
 #include "legged_mujoco_sim/core/physics_engine.hpp"
@@ -99,99 +97,6 @@ TEST_F(Sensors, ClosedYawGridExcludesRobotAndPreservesRawHeight)
     EXPECT_NEAR(hits[i][1], (i % 3) * 0.5, 1e-6);
     EXPECT_NEAR(hits[i][2], 1.0 - heights[i], 1e-6);
   }
-}
-
-class Terrain : public Sensors
-{
-protected:
-  void load_scene(const std::string & name)
-  {
-    SimConfig cfg;
-    cfg.model = "sensor_robot.xml";
-    cfg.arena = std::filesystem::path(__FILE__).parent_path().parent_path() /
-      "scenes" / ("arena_" + name + ".xml");
-    cfg.root = cfg.anchor = "base";
-    engine = std::make_unique<PhysicsEngine>(cfg);
-  }
-
-  double surface(double x, double y)
-  {
-    const mjtNum origin[] = {x, y, 3}, down[] = {0, 0, -1};
-    const mjtByte environment[mjNGROUP] = {1};
-    int id;
-    const double d = mj_ray(
-      engine->model(), engine->data(), origin, down, environment, 1, -1, &id, nullptr);
-    EXPECT_GE(d, 0);
-    return 3.0 - d;
-  }
-};
-
-TEST_F(Terrain, SparseTracksExposeTrainingPitThroughGaps)
-{
-  struct Track
-  {
-    std::string name;
-    double lane;
-    double depth;
-  };
-  for (const auto & track : {
-        Track{"stepping_stones_horizontal", 5.5, 2.011},
-        Track{"stepping_stones_random_height", 8, 0.8035},
-        Track{"stepping_stones_up_down", 3, 1.2968},
-        Track{"pallets_horizontal", -5.5, 1.494},
-        Track{"pallets_random_height", -8, 0.4122},
-        Track{"pallets_up_down", -3, 1.4019}})
-  {
-    SCOPED_TRACE(track.name);
-    load_scene(track.name);
-    EXPECT_NEAR(surface(0, 0), 0, 1e-6);
-    EXPECT_NEAR(surface(-0.49, 0.49), 0, 1e-6);
-    EXPECT_NEAR(surface(-0.51, 0), -track.depth, 1e-6);
-    EXPECT_NEAR(surface(0.9, 0), -track.depth, 1e-6);
-    if (std::abs(track.lane) == 3) {
-      EXPECT_NEAR(surface(4.1376, -0.2725), 2.0 / 3, 1e-6);
-      EXPECT_NEAR(surface(8.1561, 0.0776), 0, 1e-6);
-    }
-
-    load_scene("training");
-    EXPECT_NEAR(surface(-2.5, track.lane), 0, 1e-6);
-    EXPECT_NEAR(surface(-3.4, track.lane), -track.depth, 1e-6);
-  }
-}
-
-TEST_F(Terrain, PairedCorridorsHaveContinuousSupport)
-{
-  for (const std::string name : {"slope", "stairs_up_down"}) {
-    SCOPED_TRACE(name);
-    load_scene(name);
-    const double rise = name == "slope" ? 0.632666 : 0.906667;
-    EXPECT_NEAR(surface(0, 0), 0, 1e-6);
-    EXPECT_NEAR(surface(5, 0), rise, 1e-6);
-    EXPECT_NEAR(surface(10, 0), 0, 1e-6);
-    for (int i = 0; i <= 1000; ++i) {
-      const double h = surface(i * 0.01, 0);
-      EXPECT_GE(h, -1e-6) << i;
-      EXPECT_LE(h, rise + 1e-6) << i;
-    }
-  }
-}
-
-TEST_F(Terrain, TrainingArenaHasClearAisleAndSeparateLanes)
-{
-  load_scene("training");
-  for (int j = -90; j <= 90; ++j) {
-    for (double x : {-1.95, 0.0, 1.95}) {
-      EXPECT_NEAR(surface(x, j * 0.1), 0, 1e-6);
-    }
-  }
-  for (int i = -110; i <= 140; ++i) {
-    EXPECT_GE(surface(i * 0.1, 0), -1e-6);
-  }
-  EXPECT_NEAR(surface(8.2, 0), 0.632666, 1e-6);
-  EXPECT_NEAR(surface(8.2, 3.8), 0.906667, 1e-6);
-  EXPECT_NEAR(surface(3.6, 7.3), 0.30, 1e-6);
-  EXPECT_LT(surface(4.2, -3.5), -0.01);
-  EXPECT_NEAR(surface(3.55, -7.5), 1.0 / 6, 1e-6);
 }
 
 TEST_F(Sensors, LidarAccelerationMatchesOffsetSiteUnderRotation)

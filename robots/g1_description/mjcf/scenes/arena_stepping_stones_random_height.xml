@@ -6,6 +6,6 @@
   </visual>
   <worldbody>
     <geom type="box" name="floor" pos="0 0 -0.8535" size="57 57 0.05" material="ground"/>
-    <include file="tracks/stepping_stones_random_height.xml"/>
+    <include file="terrains/stepping_stones_random_height.xml"/>
   </worldbody>
 </mujoco>

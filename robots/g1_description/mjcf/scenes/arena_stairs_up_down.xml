@@ -6,6 +6,6 @@
   </visual>
   <worldbody>
     <geom type="box" name="floor" pos="0 0 -2.0496" size="57 57 0.05" material="ground"/>
-    <include file="tracks/stairs_up_down.xml"/>
+    <include file="terrains/stairs_up_down.xml"/>
   </worldbody>
 </mujoco>

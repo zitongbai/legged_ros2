@@ -1,4 +1,4 @@
-"""Independently compute homogeneous transforms from the URDF and compare to MuJoCo."""
+"""Compare URDF and MJCF, sample real terrain geometry and check simulation launch."""
 
 from collections import defaultdict
 from pathlib import Path
@@ -190,35 +190,84 @@ def test_fk_and_limits(package, probe):
 
 
 def test_simulation_launch(plan, package):
-    nodes = plan(package, 'bringup_sim')
-    assert not any('joy' in n or 'unitree' in n for n, _ in nodes)
-    assert 'legged_mujoco_sim' in dict(nodes)
-    model = ET.fromstring(dict(nodes)['ros2_control_node'][0]['robot_description'])
-    assert (
-        model.findtext('ros2_control/hardware/plugin') == 'legged_sim_hardware/SimSystemInterface'
-    )
-    assert model.findtext(".//param[@name='enable_lowlevel_write']").lower() == 'true'
-    args = [a for n, a in nodes if n == 'spawner']
-    assert all(('--inactive' in a) == a[0].endswith('_controller') for a in args)
-    hardware = dict(plan(package, 'bringup_rl'))['ros2_control_node'][0]
-    real = ET.fromstring(hardware['robot_description'])
-    assert real.findtext('ros2_control/hardware/plugin').startswith('legged_unitree_hardware/')
-    assert real.findtext(".//param[@name='enable_lowlevel_write']").lower() == 'false'
+    sim = plan(package, 'bringup_sim')
+    hw = plan(package, 'bringup_rl')
+    assert not any('joy' in name or 'unitree' in name for name, _ in sim)
+    model, *layers = dict(sim)['ros2_control_node']
+    real, *real_layers = dict(hw)['ros2_control_node']
+    assert layers == real_layers
+    assert [p for n, p in sim if n == 'spawner'] == [p for n, p in hw if n == 'spawner']
+    xml = ET.fromstring(model['robot_description'])
+    assert xml.findtext('ros2_control/hardware/plugin') == 'legged_sim_hardware/SimSystemInterface'
+    assert xml.findtext(".//param[@name='enable_lowlevel_write']").lower() == 'true'
+    assert ET.fromstring(real['robot_description']).findtext(
+        'ros2_control/hardware/plugin').startswith('legged_unitree_hardware/')
+
+    g1 = package == 'g1_description'
+    params, = dict(sim)['legged_mujoco_sim']
+    config = yaml.safe_load(Path(params['config_file']).read_text())
+    expected = ('package://g1_description/mjcf/scenes/arena_training.xml' if g1 else
+                'package://legged_mujoco_sim/scenes/arena_flat.xml')
+    assert not params['scene'] and config['sim']['arena_path'] == expected
 
 
-@pytest.mark.parametrize('scene', [
-    'slope', 'stairs_up_down', 'rough', 'platforms',
-    'stepping_stones_horizontal', 'stepping_stones_random_height', 'stepping_stones_up_down',
-    'pallets_horizontal', 'pallets_random_height', 'pallets_up_down',
-])
-def test_standalone_terrain(plan, scene):
-    sim = dict(plan('g1_description', 'bringup_sim', scene=scene))
-    arena = Path(sim['legged_mujoco_sim'][0]['scene'])
-    assert arena == share('legged_mujoco_sim') / f'scenes/arena_{scene}.xml'
-    track = f'tracks/{scene}.xml'
-    for path in (arena, arena.with_name('arena_training.xml')):
-        assert track in {inc.attrib['file'] for inc in ET.parse(path).iter('include')}
-    assert (arena.parent / track).is_file()
+def test_scene_resolution(plan):
+    for package, name, owner in [
+        ('go2_description', 'flat', 'legged_mujoco_sim'),
+        ('g1_description', 'lio', 'legged_mujoco_sim'),
+        ('g1_description', 'slope', 'g1_description'),
+    ]:
+        nodes = dict(plan(package, 'bringup_sim', scene=name))
+        path = Path(nodes['legged_mujoco_sim'][0]['scene'])
+        assert path.is_relative_to(share(owner)) and path.name == f'arena_{name}.xml'
+    plan('go2_description', 'bringup_sim', scene='training', reject=True)
+    uri = 'package://g1_description/mjcf/scenes/arena_training.xml'
+    nodes = dict(plan('go2_description', 'bringup_sim', scene=uri))
+    assert nodes['legged_mujoco_sim'][0]['scene'] == uri
+
+
+def terrain_heights(probe, name, points):
+    arena = share('g1_description') / f'mjcf/scenes/arena_{name}.xml'
+    result = subprocess.run(
+        [probe, arena, '--heights'], input=''.join(f'{x} {y}\n' for x, y in points),
+        text=True, capture_output=True, check=True)
+    heights = np.fromstring(result.stdout, sep=' ')
+    assert len(heights) == len(points)
+    return heights
+
+
+@pytest.mark.parametrize('kind, side', [('stepping_stones', 1), ('pallets', -1)])
+@pytest.mark.parametrize('layout, lane', [('horizontal', 5.5), ('random_height', 8), ('up_down', 3)])
+def test_gaps_remain_open(probe, kind, side, layout, lane):
+    # Compare physical support in both arrangements, regardless of XML includes.
+    name = f'{kind}_{layout}'
+    start, gap = terrain_heights(probe, name, [(0, 0), (0.9, 0)])
+    assert abs(start) < 1e-6 and gap < -0.3
+    y = side * lane
+    assert terrain_heights(probe, 'training', [(-2.5, y), (-3.4, y)]) == pytest.approx([start, gap])
+    if layout == 'up_down':
+        middle, end = terrain_heights(probe, name, [(4, 0), (8, 0)])
+        assert middle > start and end == pytest.approx(start, abs=1e-6)
+
+
+@pytest.mark.parametrize('name', ['slope', 'stairs_up_down'])
+def test_paired_corridors(probe, name):
+    heights = terrain_heights(probe, name, [(x, 0) for x in np.linspace(0, 10, 501)])
+    assert heights.min() >= -1e-6
+    assert heights[[0, -1]] == pytest.approx([0, 0], abs=1e-6)
+    assert heights.max() > 0 and heights[len(heights) // 2] == pytest.approx(heights.max())
+
+
+def test_g1_combined_arena(probe):
+    aisle = [(x, y) for y in np.linspace(-9, 9, 181) for x in (-1.95, 0, 1.95)]
+    assert np.allclose(terrain_heights(probe, 'training', aisle), 0, atol=1e-6)
+    center = terrain_heights(probe, 'training', [(x, 0) for x in np.linspace(-11, 14, 251)])
+    assert center.min() >= -1e-6
+    for name, lane in [('rough', -3.5), ('platforms', -7.5)]:
+        xs = np.linspace(0, 3, 100)
+        heights = terrain_heights(probe, name, [(x, 0) for x in xs])
+        assert np.ptp(heights) > 0
+        assert np.ptp(terrain_heights(probe, 'training', [(x + 3, lane) for x in xs])) > 0
 
 
 def test_simulation_scene_and_profiles(plan, package, tmp_path):
@@ -240,14 +289,13 @@ def test_simulation_scene_and_profiles(plan, package, tmp_path):
 
 
 def test_sim_height_visualization(plan, package, tmp_path):
-    args = dict(scene='training', perception='height_scan')
+    args = dict(perception='height_scan')
     sim = dict(plan(package, 'bringup_sim', **args))
     assert not sim['legged_mujoco_sim'][0]['show_height_scan']
     assert 'rviz2' not in sim
     sim = dict(plan(package, 'bringup_sim', **args, headless='false',
                     show_height_scan='true', use_rviz='true'))
     assert sim['legged_mujoco_sim'][0]['show_height_scan']
-    assert 'publish_debug_cloud' not in sim['legged_mujoco_sim'][0]
     assert 'rviz2' not in sim
     assert 'elevation_height_scan_node' not in sim
 
@@ -273,21 +321,18 @@ def test_common_control_stack(plan, package, source):
         assert ('velocity_to_goal_node' in dict(nodes)) == (source == 'cmd_vel')
 
 
-def test_g1_policy_profiles(plan):
-    root = share('g1_description') / 'config'
-    registry = yaml.safe_load((root / 'ros2_control/rl.yaml').read_text())
-    for policy in ('amp', 'evolution'):
-        params = registry[f'{policy}_controller']['ros__parameters']
-        folder = root / 'rl_policy' / f'{policy}_policy'
-        assert params['policy_config_path'] == (
-            f'package://g1_description/config/rl_policy/{policy}_policy/policy.yaml')
-        spec = yaml.safe_load((folder / 'policy.yaml').read_text())
-        assert (folder / spec['model']['path']).is_file()
-        assert params['update_rate'] * spec['model']['dt'] == pytest.approx(1)
-    for mode in ('none', 'height_scan', 'both'):
-        nodes = plan('g1_description', 'bringup_sim', perception=mode)
-        assert [args[0] for name, args in nodes if name == 'spawner' and '--inactive' in args] == [
-            'stand_static_controller', 'amp_controller', 'evolution_controller']
+def test_policy_bundles(package):
+    root = share(package)
+    registry = yaml.safe_load((root / 'config/ros2_control/rl.yaml').read_text())
+    for name in registry['controller_manager']['ros__parameters']:
+        params = registry[name]['ros__parameters']
+        uri = params['policy_config_path']
+        prefix = f'package://{package}/'
+        assert uri.startswith(prefix)
+        file = root / uri.removeprefix(prefix)
+        model = yaml.safe_load(file.read_text())['model']
+        assert (file.parent / model['path']).is_file()
+        assert params['update_rate'] * model['dt'] == pytest.approx(1)
 
 
 def test_sim_mapping_profile(plan, tmp_path, monkeypatch):

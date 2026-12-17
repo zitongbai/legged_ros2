@@ -1,6 +1,6 @@
 sim:
   mjcf_path: package://go2_description/mjcf/robot.xml
-  arena_path: package://legged_mujoco_sim/scenes/arena_training.xml
+  arena_path: package://legged_mujoco_sim/scenes/arena_flat.xml
   keyframe: policy_pose
   dt: 0.001
   state_pub_rate_hz: 500

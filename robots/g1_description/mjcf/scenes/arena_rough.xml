@@ -7,6 +7,6 @@
   <worldbody>
     <geom type="box" name="floor" pos="0 0 -0.8841" size="57 57 0.05" material="ground"/>
     <geom type="box" name="surface" pos="0 0 -0.305" size="7 7 0.25" material="ground"/>
-    <include file="tracks/rough.xml"/>
+    <include file="terrains/rough.xml"/>
   </worldbody>
 </mujoco>

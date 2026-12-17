@@ -6,6 +6,6 @@
   </visual>
   <worldbody>
     <geom type="box" name="floor" pos="0 0 -1.7061" size="57 57 0.05" material="ground"/>
-    <include file="tracks/slope.xml"/>
+    <include file="terrains/slope.xml"/>
   </worldbody>
 </mujoco>
