@@ -80,6 +80,26 @@ legged_elevation:
   std::unique_ptr<PhysicsEngine> engine;
 };
 
+TEST_F(Sensors, PlaceOnTerrainThenResetToKeyframe)
+{
+  engine->held = false;
+  engine->step(1);
+  const auto before = engine->generation();
+  ASSERT_TRUE(engine->place(0, .5, 1.2));
+  EXPECT_TRUE(engine->held);
+  EXPECT_EQ(engine->generation(), before + 1);
+  const auto * d = engine->data();
+  EXPECT_NEAR(d->qpos[2], .452, 1e-8);
+  EXPECT_NEAR(d->qpos[6], std::sin(.6), 1e-8);
+  EXPECT_EQ(mju_norm(d->qvel, 6), 0);
+  EXPECT_FALSE(engine->place(NAN, 0, 0));
+  EXPECT_EQ(engine->generation(), before + 1);
+  ASSERT_TRUE(engine->place(-1, 0, 0));
+  EXPECT_NEAR(engine->data()->qpos[2], .252, 1e-8);
+  engine->reset();
+  EXPECT_DOUBLE_EQ(engine->data()->qpos[2], 1);
+}
+
 TEST_F(Sensors, ClosedYawGridExcludesRobotAndPreservesRawHeight)
 {
   HeightScanner scanner("sensor_grid.yaml");

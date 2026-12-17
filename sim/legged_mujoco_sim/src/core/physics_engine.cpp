@@ -146,6 +146,53 @@ void PhysicsEngine::reset()
   mj_forward(model(), data_.get());
 }
 
+bool PhysicsEngine::place(double x, double y, double yaw)
+{
+  const auto * m = model();
+  const int joint = m->body_jntadr[root_];
+  if (joint < 0 || m->jnt_type[joint] != mjJNT_FREE ||
+    !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(yaw)) {return false;}
+
+  // Stage a keyframe pose so a missed terrain ray never changes live state.
+  Data next(mj_makeData(m), mj_deleteData);
+  if (!next) {return false;}
+  if (key_ >= 0) {mj_resetDataKeyframe(m, next.get(), key_);}
+  auto * q = next->qpos + m->jnt_qposadr[joint];
+  q[0] = x;
+  q[1] = y;
+  constexpr mjtNum up[] = {0, 0, 1}, down[] = {0, 0, -1};
+  mju_axisAngle2Quat(q + 3, up, yaw);
+  mju_zero(next->qvel, m->nv);
+  mju_zero(next->ctrl, m->nu);
+  mj_forward(m, next.get());
+
+  // Robot contact spheres are in group 3, terrain in group 0. Keep the
+  // configured posture and lift just enough for the highest supporting point.
+  constexpr mjtByte terrain[mjNGROUP] = {1};
+  double lift = -INFINITY;
+  for (int i = 0; i < m->ngeom; ++i) {
+    if (m->geom_group[i] != 3 || m->geom_type[i] != mjGEOM_SPHERE ||
+      m->body_rootid[m->geom_bodyid[i]] != root_ ||
+      !(m->geom_contype[i] || m->geom_conaffinity[i])) {continue;}
+    const auto * center = next->geom_xpos + 3 * i;
+    const mjtNum start[] = {center[0], center[1], q[2] + 20};
+    int geom;
+    const auto distance = mj_ray(m, next.get(), start, down, terrain, 1, -1, &geom, nullptr);
+    if (distance >= 0) {
+      lift = std::max(lift, start[2] - distance - center[2] + m->geom_size[3 * i]);
+    }
+  }
+  if (!std::isfinite(lift)) {return false;}
+  q[2] += lift + 0.002;
+  mj_forward(m, next.get());
+  data_.swap(next);
+  ++generation_;
+  held = true;
+  band = cfg_.band;
+  stamp_ = 0;
+  return true;
+}
+
 bool PhysicsEngine::command(const Command & msg, int64_t now)
 {
   stamp_ = 0;

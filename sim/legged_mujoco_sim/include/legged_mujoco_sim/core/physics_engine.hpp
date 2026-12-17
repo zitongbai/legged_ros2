@@ -16,6 +16,7 @@ class PhysicsEngine
 public:
   explicit PhysicsEngine(const SimConfig & cfg);
   void reset();
+  bool place(double x, double y, double yaw);
   bool command(const Command & msg, int64_t now);
   void step(int64_t now, const mjvPerturb * perturb = nullptr);
   void observe(State & state);
