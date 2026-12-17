@@ -6,7 +6,7 @@ import subprocess
 import os
 import pytest
 import xacro
-from legged_description.launch import defaults, share
+from legged_description.bringup import defaults, share
 import xml.etree.ElementTree as ET
 import numpy as np
 from scipy.spatial.transform import Rotation

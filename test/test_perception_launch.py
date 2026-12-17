@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from legged_description.launch import share
+from legged_description.bringup import share
 import pytest
 import yaml
 

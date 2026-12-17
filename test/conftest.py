@@ -7,7 +7,7 @@ from launch import LaunchDescription, LaunchService
 from launch.actions import ExecuteProcess
 from launch_ros.actions import Node
 from launch_ros.utilities import evaluate_parameters
-from legged_description.launch import include
+from legged_description.bringup import include
 import pytest
 
 

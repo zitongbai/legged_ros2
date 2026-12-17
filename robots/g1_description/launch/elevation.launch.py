@@ -1,4 +1,4 @@
-from legged_description.launch import perception
+from legged_description.bringup import perception
 
 
 def generate_launch_description():

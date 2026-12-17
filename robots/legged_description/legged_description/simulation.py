@@ -10,7 +10,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from legged_description.controllers import controller_layers, goal_adapter, goal_argument
-from legged_description.launch import calibration_arg, defaults, include, share
+from legged_description.bringup import calibration_arg, defaults, include, share
 import xacro
 import yaml
 

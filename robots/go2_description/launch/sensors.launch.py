@@ -3,7 +3,7 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
-from legged_description.launch import calibration_arg, defaults, include, share
+from legged_description.bringup import calibration_arg, defaults, include, share
 
 
 def generate_launch_description():

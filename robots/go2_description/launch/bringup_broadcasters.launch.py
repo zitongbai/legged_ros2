@@ -1,4 +1,4 @@
-from legged_description.launch import bringup
+from legged_description.bringup import bringup
 
 
 def generate_launch_description():

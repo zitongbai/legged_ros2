@@ -3,7 +3,7 @@
 from xml.etree import ElementTree
 
 from legged_description.controllers import controller_layers
-from legged_description.launch import share
+from legged_description.bringup import share
 import pytest
 import yaml
 

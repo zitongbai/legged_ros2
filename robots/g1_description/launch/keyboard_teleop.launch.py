@@ -1,4 +1,4 @@
-from legged_description.launch import keyboard_teleop
+from legged_description.bringup import keyboard_teleop
 
 
 def generate_launch_description():

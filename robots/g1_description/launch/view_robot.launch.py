@@ -1,4 +1,4 @@
-from legged_description.launch import view_robot
+from legged_description.bringup import view_robot
 
 
 def generate_launch_description():
