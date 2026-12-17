@@ -31,11 +31,11 @@ source install/local_setup.zsh
 src/legged_ros2/scripts/setup/mujoco_studio.sh
 ```
 
-脚本在 `third_party/legged-studio-4.1.0/` 下缓存构建目录并安装程序和资源。修改 `sim/legged_mujoco_studio/` 后再运行同一个脚本即可增量编译。切换自旧版 Python 前端时，还需执行一次 `colcon build --symlink-install --packages-select legged_mujoco_sim` 并重新加载工作空间环境。仅修改前端无需重新编译 ROS 包。升级到支持高程点的版本时，前端与仿真器的通信格式一起更新，需要重新构建两者。
+脚本在 `third_party/legged-studio-4.1.0/` 下缓存构建目录并安装程序和资源。修改 `sim/legged_mujoco_studio/` 后再运行同一个脚本即可增量编译。切换自旧版 Python 前端时，还需执行一次 `colcon build --symlink-install --packages-select legged_mujoco_sim` 并重新加载工作空间环境。仅修改前端无需重新编译 ROS 包。升级到交互控制面板版本时，本地通信格式和 ROS 消息均有变化，请重新构建 Studio 和整个 ROS 工作空间，再加载环境。
 
 ## 启动与控制
 
-在两个终端中分别执行以下环境设置。使用独立的本机域，每个域只运行一台仿真机器人。
+使用 Studio 只需一个终端。使用额外终端时也要加载相同的环境。使用独立的本机域，每个域只运行一台仿真机器人。
 
 ```zsh
 source /opt/ros/humble/setup.zsh
@@ -43,11 +43,28 @@ source install/local_setup.zsh
 export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=195
 ```
 
-在终端一启动 G1，Go2 则将包名改为 `go2_description`。此处的 AMP 平地示例指定 `scene:=flat`，省略该参数时 G1 进入综合训练场，Go2 使用平地。
+### Studio 交互
 
 ```zsh
 unset LIBGL_ALWAYS_SOFTWARE __GLX_VENDOR_LIBRARY_NAME
-ros2 launch g1_description bringup_sim.launch.py headless:=false scene:=flat
+ros2 launch g1_description bringup_sim.launch.py
+```
+
+默认打开 Studio 和内置遥控。G1 进入综合场地，开启真值高程和位姿。Go2 将包名换成 `go2_description`，默认平地、关闭感知。两者都在初始姿态保持，运动控制器尚未激活。
+
+1. **放置**。点击 **Place Robot** 后物理保持，遥控后端停用运动控制器。等待完成后，在地形上按住鼠标左键，拖出青色箭头指定朝向，松开确认。单击默认朝向 +X。右键或 Esc 取消选点，仍保持停用。模型需要浮动根关节、组 3 的足底碰撞球和组 0 地形。仿真器恢复初始关节角，沿各接触球竖直采样，取避免穿入地面所需的最大抬升量并留 2 mm 间隙。不会自动调节身体倾角或验证落脚稳定性。
+2. **运行**。在 Robot 面板选择 G1 的 **Evolution** 或 **Amp**，Go2 选择 **Rl**。等到对应控制器显示 `active` 和 `RL ready` 再点 **Run**。按住 W/S 前后、A/D 横移、Q/E 转向，可组合按键。Linear 和 Angular 分别调整线速度与角速度档位，限值来自机型的 `keyboard_teleop.yaml`。
+3. **目标**。Evolution 进入 `hold` 后点击 **Set Goal**，在地形上左键拖出橙色箭头并松开。空闲键盘保留固定目标，按方向键可接管，松开方向键保持当前位姿。**Stop** 取消目标并清空速度，保持策略运行。**Pause** 冻结物理积分，保留控制器。**Off** 停用运动控制器，建议先暂停。
+4. **复位**。面板 **Reset** 先保持并确认运动控制器退出，再回到 MJCF 初始关键帧。重新选策略后再 Run。重新放置也需要重新激活策略。只测试地形时建议用真值。建图模式仍可使用，重置后应等待定位与高程重新就绪。建图时点选目标通过最近的世界根位姿和里程计根位姿做平面坐标转换，存在定位和采样误差。
+
+窗口通过本地套接字收发数据。仿真 ROS 适配器发布 `/sim/control/input`，接收 `/sim/control/status`。独立的 `studio_teleop` 节点复用终端控制逻辑。Goal Manager 以 10 Hz 发布 `/goal_manager/status`，包含模式及平面目标。模式为 `inactive` 或 `waiting` 时目标无效。控制器继续通过 `/goal_reference` 接收目标。
+
+### 外部遥控与命令行
+
+如需单独运行键盘、手柄或直接发布速度，启动时关闭内置遥控。此时窗口仅负责物理操作，放置和复位前请自行保持并停用控制器。无图形环境传 `headless:=true`，会自动跳过 Studio 和内置遥控。
+
+```zsh
+ros2 launch g1_description bringup_sim.launch.py studio_teleop:=false scene:=flat
 ```
 
 终端二确认广播器 active、运动控制器 inactive 后执行以下切换。以下命令以 G1 为例，Go2 的切换、诊断和复位命令都要将 `amp_controller` 换为 `rl_controller`。
@@ -67,7 +84,7 @@ ros2 topic pub -r 30 --times 180 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 
 ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{}"
 ```
 
-复位时先保持并停用策略。复位会清除仿真器内的指令，恢复 `policy_pose` 和配置中的吊绳开关。控制器内部的策略历史需要重新激活 RL 才能重置。复位后可重复上述切换步骤。
+使用 ROS 服务复位时先保持并停用策略。复位会清除仿真器内的指令，恢复 `policy_pose` 和配置中的吊绳开关。控制器内部的策略历史需要重新激活 RL 才能重置。复位后可重复上述切换步骤。
 
 ```zsh
 ros2 service call /sim/set_hold std_srvs/srv/SetBool "{data: true}"
@@ -75,8 +92,8 @@ ros2 control switch_controllers --deactivate amp_controller --strict
 ros2 service call /sim/reset std_srvs/srv/Trigger "{}"
 ```
 
-- `headless:=false` 打开 Studio。省略参数时默认无头运行，完全跳过图形进程。关闭 Studio 窗口或按 Esc 会结束本次仿真。
-- 顶栏显示保持状态、仿真时间、吊绳和帧率。Run / Pause 或空格切换保持，Reset 或 Backspace 复位，B 切换弹性吊绳。保持期间冻结物理积分，控制器、状态发布和时钟仍运行。复位不会重置 RL 控制器历史。
+- `headless:=false` 打开 Studio。传入 `headless:=true` 跳过图形进程。关闭 Studio 窗口或按 Esc 会结束本次仿真。
+- 顶栏显示保持状态、仿真时间、吊绳和帧率。Run / Pause 或空格切换保持，Reset 或 Backspace 复位，B 切换弹性吊绳。保持期间冻结物理积分，控制器、状态发布和时钟仍运行。直接调用物理复位服务不会重置 RL 控制器历史。
 - 左键拖动旋转，右键拖动平移，滚轮缩放，R 恢复默认视角。窗口与字号按主屏适配，`Ctrl + =` 和 `Ctrl + -` 调整字号。启动终端中请取消强制 Mesa 软件渲染。
 - C++ 仿真器负责模型、控制、时钟和物理步进。启动时向前端传递一次已编译的机器人与场景，随后通过进程间套接字按帧同步。最小前端暂未提供鼠标拖拽施力、编辑、回放和完整侧栏。更换模型请修改配置后重新启动。
 - 通过 `config_file:=/绝对路径/mujoco.yaml` 选用自定义配置。默认物理 1 kHz，状态 500 Hz，过期 100 ms 的命令清零。将 `sim.publish_clock` 改为 `true` 时，启动文件同步配置控制器、插件和状态发布器使用仿真时间。每个域只允许一个时钟源。
@@ -89,7 +106,7 @@ ros2 service call /sim/reset std_srvs/srv/Trigger "{}"
 G1 和 Go2 共用 `flat`、`stairs` 和 `lio`。传入 `scene:=场景名` 时，启动文件先查找当前机型的 `mjcf/scenes/arena_<场景名>.xml`，再查找公共包 `legged_mujoco_sim/scenes/`。下表中的路线由 G1 提供，机器人直接出现在路线起点，面向 +X。切换路线需要重新启动，复位会回到当前路线的起点。用 G1 测试水平踏石时，可在终端一运行下面的命令。先按上文设置两个终端的 ROS 环境。
 
 ```zsh
-ros2 launch g1_description bringup_sim.launch.py headless:=false \
+ros2 launch g1_description bringup_sim.launch.py studio_teleop:=false \
   scene:=stepping_stones_horizontal perception:=height_scan \
   show_height_scan:=true
 ```
@@ -133,7 +150,7 @@ ros2 topic pub --once /goal_pose geometry_msgs/msg/PoseStamped \
 
 ### 综合训练场
 
-G1 省略 `scene` 或指定 `scene:=training` 会进入[综合训练场](../robots/g1_description/mjcf/scenes/arena_training.xml)。机器人出生在原点，面向 +X。默认关闭额外感知，运动控制器初始未激活。Studio 中滚轮拉近，按 R 回到全景。
+G1 省略 `scene` 或指定 `scene:=training` 会进入[综合训练场](../robots/g1_description/mjcf/scenes/arena_training.xml)。机器人出生在原点，面向 +X。默认开启真值高程和位姿，运动控制器初始未激活。Studio 中滚轮拉近，按 R 回到全景。
 
 沿 4 m 宽的中央通道横移，面向 +X 或 −X 即可换路线。综合场与单项场景引用相同的路线文件，踏石和托盘各自保留对应的坑深。相邻路线和通道会出现在扫描边缘，比较策略输入时优先用单项场景。
 
@@ -166,19 +183,19 @@ G1 省略 `scene` 或指定 `scene:=training` 会进入[综合训练场](../robo
 
 ### G1 通过键盘使用 Evolution
 
-G1 仿真和实机 RL 入口共用 [rl.yaml](../robots/g1_description/config/ros2_control/rl.yaml)，AMP 与 Evolution 同时加载，初始均为 inactive。默认关闭感知时可使用 AMP。
+G1 仿真和实机 RL 入口共用 [rl.yaml](../robots/g1_description/config/ros2_control/rl.yaml)，AMP 与 Evolution 同时加载，初始均为 inactive。AMP 无需高程输入。
 
-先在两个终端中加载上文的同一套 ROS 环境和域。下面两种方式任选一种。只用真值时无需 FAST-LIO 或 GPU 建图环境。
+以下示例使用独立的终端键盘。先在两个终端中加载上文的同一套 ROS 环境和域。下面两种方式任选一种。只用真值时无需 FAST-LIO 或 GPU 建图环境。
 
 ```zsh
-ros2 launch g1_description bringup_sim.launch.py headless:=false \
+ros2 launch g1_description bringup_sim.launch.py studio_teleop:=false \
   perception:=height_scan show_height_scan:=true
 ```
 
 完整链路需要 [FAST-LIO 和高程建图依赖](zh/mapping/perception.md)。`mapping:=true` 会启动 FAST-LIO、里程计桥接、按机型配置的 IMU 传播和 GPU 高程图。可追加 `use_rviz:=true` 显示建图结果。此时不再单独启动雷达驱动、定位或高程节点。
 
 ```zsh
-ros2 launch g1_description bringup_sim.launch.py headless:=false \
+ros2 launch g1_description bringup_sim.launch.py studio_teleop:=false \
   perception:=both mapping:=true
 ```
 
@@ -196,7 +213,7 @@ ros2 launch g1_description keyboard_teleop.launch.py language:=zh
 
 **台阶测试** 使用 `stairs` 和真值高程时，G1 Evolution从初始位置接收 0.5 m/s 前进指令约 3.4 秒后清零，登上 30 cm 平台并站稳。另一次用 0.25 m/s 指令持续约 6.5 秒，机器人登上平台后从另一端走下。速度指令会先转换成跟随目标，实际速度有偏差。平台在 x = 3.4 m 处结束，注意提前停车。雷达建图行走测试在 `lio` 平直通道完成。
 
-Go2 可用 `ros2 launch go2_description bringup_sim.launch.py headless:=false scene:=lio perception:=both mapping:=true`，键盘按 `3` 激活原策略。Go2 网格覆盖脚下区域，按当前外参静止时可能全部处于盲区。原策略无需高程，可沿通道向前走约 2 m 积累可见地面，再观察 `/height_scan` 和 `/legged_elevation/valid_ratio`。
+Go2 可用 `ros2 launch go2_description bringup_sim.launch.py studio_teleop:=false scene:=lio perception:=both mapping:=true`，键盘按 `3` 激活原策略。Go2 网格覆盖脚下区域，按当前外参静止时可能全部处于盲区。原策略无需高程，可沿通道向前走约 2 m 积累可见地面，再观察 `/height_scan` 和 `/legged_elevation/valid_ratio`。
 
 ### 传感器与时间
 

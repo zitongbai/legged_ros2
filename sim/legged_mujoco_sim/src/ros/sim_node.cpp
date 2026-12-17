@@ -1,3 +1,4 @@
+#include "legged_mujoco_sim/ros/studio_bridge.hpp"
 #include "legged_mujoco_sim/ros/perception.hpp"
 #include "legged_mujoco_sim/ros/sim_node.hpp"
 #include "legged_mujoco_sim/ros/conversions.hpp"
@@ -56,9 +57,13 @@ void run(const rclcpp::Node::SharedPtr & node, bool headless)
   PhysicsEngine physics(cfg);
   Perception perception(node, cfg, physics, file);
   std::unique_ptr<Studio> studio;
+  std::unique_ptr<StudioBridge> bridge;
   if (!headless) {
     const bool show = node->declare_parameter<bool>("show_height_scan", false);
     studio = std::make_unique<Studio>(physics.model(), perception.has_height_scan(), show);
+    if (node->declare_parameter<bool>("studio_teleop", false)) {
+      bridge = std::make_unique<StudioBridge>(node, *studio);
+    }
   }
   auto states =
     node->create_publisher<LowState>("/sim/low_state", rclcpp::SensorDataQoS().keep_last(1));
@@ -110,7 +115,6 @@ void run(const rclcpp::Node::SharedPtr & node, bool headless)
   State sample;
   Pose pose;
   Clock stamp;
-  mjvPerturb force{};
   using Wall = std::chrono::steady_clock;
   auto next = Wall::now();
   RCLCPP_INFO(
@@ -118,13 +122,14 @@ void run(const rclcpp::Node::SharedPtr & node, bool headless)
     mj_versionString(), cfg.joints.size());
   while (rclcpp::ok()) {
     executor.spin_some();
-    if (studio && !studio->synchronize(physics, force)) {break;}
+    if (studio && !studio->synchronize(physics)) {break;}
     const auto time = now();
     if (clock) {
       stamp.clock = time;
       clock->publish(stamp);
     }
-    physics.step(time.nanoseconds(), &force);
+    if (bridge) {bridge->publish(time);}
+    physics.step(time.nanoseconds());
     const bool sense = perception.due(ticks);
     if (ticks % publish_every == 0 || sense) {physics.observe(sample);}
     if (sense) {

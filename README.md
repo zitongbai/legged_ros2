@@ -72,19 +72,19 @@ For offline installation or custom ONNX Runtime paths, see [third_party/README.m
 
 ### MuJoCo 4 with ros2_control
 
-For the optional C++ Studio window, follow the [native build instructions](docs/mujoco4.md#安装图形界面). Omit `headless:=false` for a headless run without Studio. Start one robot in a dedicated localhost domain. The initial pose stays held until you [activate the controllers and release the hold](docs/mujoco4.md#启动与控制).
+Studio opens by default. Follow the [native build instructions](docs/mujoco4.md#安装图形界面), or pass `headless:=true` to run without Studio. Start one robot in a dedicated localhost domain. The initial pose stays held until you [activate the controllers and release the hold](docs/mujoco4.md#启动与控制).
 
 ```bash
 source /opt/ros/humble/setup.bash
 source install/local_setup.bash
 export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=193
-ros2 launch g1_description bringup_sim.launch.py headless:=false
+ros2 launch g1_description bringup_sim.launch.py
 # For Go2, use go2_description in place of g1_description.
 ```
 
-G1 hardware and MuJoCo 4 load AMP and Evolution from the same [RL registry](robots/g1_description/config/ros2_control/rl.yaml). Both start inactive. Select AMP with `3` or Evolution with `4` after pose and height data are ready. Evolution accepts one-shot odom goals on `/goal_pose` and keyboard or joystick steering on `/cmd_vel` in the same run. The [goal manager](robots/g1_description/config/goal_manager.yaml) publishes the active target on `/goal_reference`.
+G1 hardware and MuJoCo 4 load AMP and Evolution from the same [RL registry](robots/g1_description/config/ros2_control/rl.yaml). Both start inactive. In Studio, select Amp or Evolution, wait for **RL ready**, then click **Run**. Drag on the terrain with **Place Robot** to reset the robot or **Set Goal** to steer Evolution. Click **Stop** to cancel a goal. To use the separate terminal keyboard instead, pass `studio_teleop:=false` at launch and select AMP with `3` or Evolution with `4`. Evolution accepts one-shot odom goals on `/goal_pose` and keyboard or joystick steering on `/cmd_vel` in the same run. The [goal manager](robots/g1_description/config/goal_manager.yaml) publishes the active target on `/goal_reference`.
 
-G1 starts in the [combined terrain arena](docs/mujoco4.md#综合训练场). Go2 starts on flat ground. Both support `flat`, `stairs` and `lio`. For G1, choose a [standalone course](docs/mujoco4.md#单项地形) such as `scene:=stepping_stones_horizontal` or `scene:=slope`. Use `perception:=height_scan` for ground truth or `perception:=both mapping:=true` to compare simulated LiDAR mapping with ground truth. Use `show_height_scan:=true` or press `H` in Studio to display ground-truth sample points. With mapping enabled, `use_rviz:=true` opens the LiDAR map in RViz. Use `scene:=flat` for an empty plane. See [G1 Evolution and keyboard control](docs/mujoco4.md#g1-通过键盘使用-evolution) for startup and reset steps.
+G1 starts in the [combined terrain arena](docs/mujoco4.md#综合训练场). Go2 starts on flat ground. Both support `flat`, `stairs` and `lio`. For G1, choose a [standalone course](docs/mujoco4.md#单项地形) such as `scene:=stepping_stones_horizontal` or `scene:=slope`. Use `perception:=height_scan` for ground truth (the G1 default) or `perception:=both mapping:=true` to compare simulated LiDAR mapping with ground truth. Use `show_height_scan:=true` or press `H` in Studio to display ground-truth sample points. With mapping enabled, `use_rviz:=true` opens the LiDAR map in RViz. Use `scene:=flat` for an empty plane. See [G1 Evolution and keyboard control](docs/mujoco4.md#g1-通过键盘使用-evolution) for startup and reset steps.
 
 ### 1. Read-Only Bringup (Safe Check Without Hardware Output)
 

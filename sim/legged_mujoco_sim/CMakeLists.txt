@@ -53,7 +53,7 @@ foreach(dep IN LISTS deps)
   find_package(${dep} REQUIRED)
 endforeach()
 add_executable(legged_mujoco_sim src/main.cpp src/studio/studio.cpp
-  src/ros/sim_node.cpp src/ros/perception.cpp src/ros/conversions.cpp)
+  src/ros/sim_node.cpp src/ros/studio_bridge.cpp src/ros/perception.cpp src/ros/conversions.cpp)
 target_link_libraries(legged_mujoco_sim PRIVATE legged_mujoco_core)
 ament_target_dependencies(legged_mujoco_sim PUBLIC ${deps})
 target_compile_definitions(legged_mujoco_sim PRIVATE

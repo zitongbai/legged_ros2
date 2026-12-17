@@ -64,7 +64,7 @@ studio:
 
 sensors:
   height_scanner:
-    enabled: false
+    enabled: true
     rate_hz: 50
     config: ../perception/elevation.yaml
   lidar:

@@ -101,6 +101,8 @@ def _nodes(context, package):
     directory = root / 'config/ros2_control'
     layers, _, spawners = controller_layers(directory, 'rl')
     headless = IfCondition(LaunchConfiguration('headless')).evaluate(context)
+    studio_control = not headless and IfCondition(
+        LaunchConfiguration('studio_teleop')).evaluate(context)
     nodes = [
         Node(
             package='legged_mujoco_sim',
@@ -111,6 +113,7 @@ def _nodes(context, package):
                 'scene': ParameterValue(scene, value_type=str),
                 'perception': ParameterValue(perception, value_type=str),
                 'show_height_scan': show_scan,
+                'studio_teleop': studio_control,
                 'lidar_extrinsics_file': LaunchConfiguration('lidar_extrinsics_file'),
             }],
             output='screen',
@@ -130,6 +133,19 @@ def _nodes(context, package):
             parameters=[params, {'publish_frequency': 100.0}],
         ),
     ]
+    if studio_control:
+        keyboard = yaml.safe_load((root / 'config/keyboard_teleop.yaml').read_text())
+        profile = keyboard['/**/keyboard_teleop']['ros__parameters']
+        profile['controller_bindings'] = {
+            name: ParameterValue(key, value_type=str)
+            for name, key in profile['controller_bindings'].items()
+        }
+        nodes.append(Node(
+            package='legged_teleop', executable='studio_teleop',
+            parameters=[profile, {'use_sim_time': sim_time,
+                                  'localization_mapping': mapping}],
+            output='screen',
+        ))
     if mapping:
         profile = str((config.parent / io['sensor_config']).resolve())
         for entry in ('localization', 'elevation'):
@@ -152,7 +168,10 @@ def _nodes(context, package):
 def bringup_sim(package):
     return LaunchDescription(
         [
-            DeclareLaunchArgument('headless', default_value='true', choices=['true', 'false']),
+            DeclareLaunchArgument('headless', default_value='false', choices=['true', 'false']),
+            DeclareLaunchArgument('studio_teleop', default_value='true',
+                                  choices=['true', 'false'],
+                                  description='Use Studio controls instead of an external teleop'),
             DeclareLaunchArgument(
                 'config_file', default_value=str(share(package) / 'config/sim/mujoco.yaml')
             ),

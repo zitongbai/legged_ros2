@@ -211,6 +211,18 @@ def test_simulation_launch(plan, package):
     expected = ('package://g1_description/mjcf/scenes/arena_training.xml' if g1 else
                 'package://legged_mujoco_sim/scenes/arena_flat.xml')
     assert not params['scene'] and config['sim']['arena_path'] == expected
+    assert params['perception'] == ('height_scan' if g1 else 'none')
+    assert params['studio_teleop'] and 'studio_teleop' in dict(sim)
+    keyboard, options = dict(sim)['studio_teleop']
+    assert keyboard['controller_bindings.off'] == '0'
+    assert not options['localization_mapping']
+
+
+@pytest.mark.parametrize('args', [{'headless': 'true'}, {'studio_teleop': 'false'}])
+def test_external_control(plan, package, args):
+    nodes = dict(plan(package, 'bringup_sim', **args))
+    assert 'studio_teleop' not in nodes and not nodes['legged_mujoco_sim'][0]['studio_teleop']
+    assert ('goal_manager_node' in nodes) == (package == 'g1_description')
 
 
 def test_scene_resolution(plan):

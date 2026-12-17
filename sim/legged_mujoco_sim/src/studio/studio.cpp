@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <stdexcept>
 #include <string>
@@ -38,7 +39,7 @@ struct Actions
 }  // namespace
 
 Studio::Studio(const mjModel * model, bool has_scan, bool show_scan)
-: state_(2 + mj_stateSize(model, mjSTATE_INTEGRATION) + 3 * wire::kMaxHits),
+: state_(mj_stateSize(model, mjSTATE_INTEGRATION) + 3 * wire::kMaxHits),
   show_scan_(has_scan && show_scan)
 {
   std::string executable = std::string(STUDIO_PREFIX) + mj_versionString() +
@@ -89,47 +90,66 @@ Studio::~Studio()
   while (waitpid(pid_, nullptr, 0) < 0 && errno == EINTR) {}
 }
 
-bool Studio::synchronize(PhysicsEngine & physics, mjvPerturb & drag)
+void Studio::apply(PhysicsEngine & physics, const wire::Request & request)
 {
-  // One request per frame. Studio waits for its reply, the simulator never waits for Studio.
-  wire::Request input{};
-  const auto received = recv(fd_, input.data(), sizeof(input), MSG_DONTWAIT | MSG_TRUNC);
-  const auto now = std::chrono::steady_clock::now();
-  if (received < 0 && (errno == EAGAIN || errno == EINTR)) {
-    if (physics.held || now > deadline_) {drag.active = 0;}
-    return true;
+  if (request.reset) {
+    physics.reset();
+  } else if (request.place) {
+    const auto & p = request.pose;
+    if (!physics.place(p.x, p.y, p.yaw)) {
+      std::snprintf(reply.notice, sizeof(reply.notice), "No terrain or foot contact spheres");
+    }
   }
-  if (received == 1 && reinterpret_cast<char *>(input.data())[0] == 'Q') {return false;}
+}
+
+bool Studio::synchronize(PhysicsEngine & physics)
+{
+  new_frame = false;
+  wire::Request frame;
+  const auto received = recv(fd_, &frame, sizeof(frame), MSG_DONTWAIT | MSG_TRUNC);
+  if (received < 0 && (errno == EAGAIN || errno == EINTR)) {return true;}
+  if (received == 1 && *reinterpret_cast<char *>(&frame) == 'Q') {return false;}
   if (received == 0) {throw std::runtime_error("Studio exited unexpectedly");}
   if (received < 0) {check(errno, "Studio receive");}
-  if (received != sizeof(input) ||
-    !std::all_of(input.begin(), input.end(), [](double v) {return std::isfinite(v);}) ||
-    input[3] < 0 || input[3] >= physics.model()->nbody || input[4] < 0 || input[4] > 3)
+  if (received != sizeof(frame) || !std::isfinite(frame.pose.x) ||
+    !std::isfinite(frame.pose.y) || !std::isfinite(frame.pose.yaw))
   {
-    throw std::runtime_error("Invalid Studio input");
+    throw std::runtime_error("Invalid Studio input. Rebuild the Studio frontend");
   }
-
-  if (input[1]) {
-    physics.reset();
+  new_frame = true;
+  input = frame;
+  const auto now = std::chrono::steady_clock::now();
+  if (release_id) {
+    physics.held = true;
+    input = {};
+    if (reply.status.released == release_id) {
+      apply(physics, pending_);
+      release_id = 0;
+    } else if (now > deadline_) {
+      std::snprintf(reply.notice, sizeof(reply.notice), "Controller release timed out. Retry.");
+      release_id = 0;
+    }
+  } else if (frame.reset || frame.place || frame.prepare) {
+    physics.held = true;
+    reply.notice[0] = 0;
+    if (reply.teleop) {
+      // Never wait for a ROS service on the physics loop. A fresh acknowledgement
+      // belongs only to this request, even if a previous release timed out.
+      pending_ = frame;
+      release_id = now.time_since_epoch().count();
+      deadline_ = now + std::chrono::seconds(4);
+    } else {
+      apply(physics, frame);
+    }
   } else {
-    if (input[0] >= 0) {physics.held = input[0] != 0;}
-    if (input[2] && physics.has_band()) {physics.band = !physics.band;}
+    if (frame.hold >= 0) {physics.held = frame.hold != 0;}
+    if (frame.band && physics.has_band()) {physics.band = !physics.band;}
   }
-  mjv_defaultPerturb(&drag);
-  if (!physics.held && input[3] > 0 && input[4]) {
-    drag.select = static_cast<int>(input[3]);
-    drag.active = static_cast<int>(input[4]);
-    drag.localmass = input[5];
-    mju_copy3(drag.refpos, &input[6]);
-    mju_copy4(drag.refquat, &input[9]);
-    mju_copy3(drag.refselpos, &input[13]);
-    mju_copy3(drag.localpos, &input[16]);
-    deadline_ = now + std::chrono::milliseconds(100);
-  }
-  state_[0] = physics.held;
-  state_[1] = physics.band;
-  mj_getState(physics.model(), physics.data(), state_.data() + 2, mjSTATE_INTEGRATION);
-  show_scan_ = input[wire::kHeightFlag] != 0;
+  reply.pending = release_id != 0;
+  reply.held = physics.held;
+  reply.band = physics.band;
+  mj_getState(physics.model(), physics.data(), state_.data(), mjSTATE_INTEGRATION);
+  show_scan_ = frame.show_scan;
   if (!show_scan_ || physics.generation() != generation_) {
     hits_.clear();
     generation_ = physics.generation();
@@ -141,9 +161,11 @@ bool Studio::synchronize(PhysicsEngine & physics, mjvPerturb & drag)
     std::copy(hit.begin(), hit.end(), state_.data() + used);
     used += 3;
   }
-  const auto size = used * sizeof(double);
-  const auto sent = send(fd_, state_.data(), size, MSG_DONTWAIT | MSG_NOSIGNAL);
-  if (sent < 0) {check(errno, "Studio send");}
+  iovec parts[] = {{&reply, sizeof(reply)}, {state_.data(), used * sizeof(double)}};
+  msghdr msg{};
+  msg.msg_iov = parts;
+  msg.msg_iovlen = 2;
+  if (sendmsg(fd_, &msg, MSG_DONTWAIT | MSG_NOSIGNAL) < 0) {check(errno, "Studio send");}
   return true;
 }
 }  // namespace legged::sim

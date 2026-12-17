@@ -6,7 +6,7 @@
 
 ### MuJoCo 4 和 Studio
 
-先完成 [MuJoCo 4 安装](../../mujoco4.md)。在两个 Zsh 终端中分别加载环境。若仿真已经运行，只需在新终端使用与仿真相同的本机域并启动键盘。Go2 将两条启动命令中的 `g1_description` 换成 `go2_description`。
+先完成 [MuJoCo 4 安装](../../mujoco4.md)。在两个 Zsh 终端中分别加载环境。Studio 默认内置遥控。使用独立键盘时，在启动仿真时传入 `studio_teleop:=false`，避免两个节点同时发布速度。Go2 将两条启动命令中的 `g1_description` 换成 `go2_description`。
 
 ```zsh
 cd ~/deploy_ws
@@ -18,7 +18,7 @@ export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=195
 在终端一启动仿真。
 
 ```zsh
-ros2 launch g1_description bringup_sim.launch.py headless:=false
+ros2 launch g1_description bringup_sim.launch.py studio_teleop:=false
 ```
 
 在终端二启动中文键盘面板。省略 `language:=zh` 时默认英文，按 `Tab` 可随时切换。

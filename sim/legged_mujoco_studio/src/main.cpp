@@ -24,26 +24,33 @@
 #include "studio/ux/theme.h"
 #include "legged_mujoco_sim/studio/protocol.hpp"
 #include "window.hpp"
+#include "panel.hpp"
 
 namespace
 {
 namespace studio = mujoco::studio;
 using mujoco::Renderer;
 
-namespace wire = legged::sim::wire;
+
 using wire::Request;
 
-bool synchronize(int fd, const Request & request, std::vector<double> & state,
+bool synchronize(int fd, const Request & request, wire::Reply & reply,
+                 std::vector<double> & state,
                  std::span<const double> & hits)
 {
   const auto base = state.size() - 3 * wire::kMaxHits;
   const auto bytes = static_cast<ssize_t>(state.size() * sizeof(double));
-  if (send(fd, request.data(), sizeof(request), MSG_NOSIGNAL) < 0) {
+  if (send(fd, &request, sizeof(request), MSG_NOSIGNAL) < 0) {
     if (errno == EPIPE || errno == ECONNRESET) {return false;}
     throw std::runtime_error("Studio request failed");
   }
-  const auto received = recv(fd, state.data(), bytes, MSG_TRUNC);
-  if (received == 0 || (received < 0 && errno == ECONNRESET)) {return false;}
+  iovec parts[] = {{&reply, sizeof(reply)}, {state.data(), static_cast<size_t>(bytes)}};
+  msghdr msg{};
+  msg.msg_iov = parts;
+  msg.msg_iovlen = 2;
+  const auto total = recvmsg(fd, &msg, MSG_TRUNC);
+  const auto received = total - static_cast<ssize_t>(sizeof(reply));
+  if (total == 0 || (total < 0 && errno == ECONNRESET)) {return false;}
   if (received < static_cast<ssize_t>(base * sizeof(double)) || received > bytes ||
       (received - base * sizeof(double)) % (3 * sizeof(double)) != 0) {
     throw std::runtime_error("Invalid Studio state packet");
@@ -84,8 +91,9 @@ Renderer::View ui_view(Renderer & renderer, int width, int height)
   return view;
 }
 
-Request controls(bool held, bool band, double time, bool has_scan, bool & show_scan)
+Request controls(const wire::Reply & reply, double time, bool has_scan, bool & show_scan, Panel & panel)
 {
+  bool held = reply.held, band = reply.band;
   auto & io = ImGui::GetIO();
   bool toggle = false, reset = false, toggle_band = false;
   if (!io.WantCaptureKeyboard) {
@@ -101,8 +109,10 @@ Request controls(bool held, bool band, double time, bool has_scan, bool & show_s
   }
   studio::SetupTheme(studio::GuiTheme::kDark);
   if (ImGui::BeginMainMenuBar()) {
+    ImGui::BeginDisabled(reply.pending || panel.selecting());
     toggle |= ImGui::SmallButton(held ? " Run " : "Pause");
     reset |= ImGui::SmallButton("Reset");
+    ImGui::EndDisabled();
     ImGui::Separator();
     ImGui::Text(
       "%s    %.2f s    Band %s [B]    %.0f FPS",
@@ -113,8 +123,14 @@ Request controls(bool held, bool band, double time, bool has_scan, bool & show_s
     }
     ImGui::EndMainMenuBar();
   }
-  Request request{toggle ? double(!held) : -1., double(reset), double(toggle_band)};
-  request[wire::kHeightFlag] = show_scan;
+  Request request;
+  if (!reply.pending) {
+    if (toggle && !panel.selecting()) {request.hold = !held;}
+    request.reset = reset;
+    request.band = toggle_band;
+  }
+  panel.draw(reply, request);
+  request.show_scan = show_scan;
   return request;
 }
 
@@ -122,11 +138,13 @@ void display(int fd, mjModel * model, bool has_scan, bool show_scan)
 {
   std::unique_ptr<mjData, decltype(& mj_deleteData)> data(mj_makeData(model), mj_deleteData);
   if (!data) {throw std::runtime_error("Cannot allocate Studio mjData");}
-  std::vector<double> state(2 + mj_stateSize(model, mjSTATE_INTEGRATION) + 3 * wire::kMaxHits);
+  std::vector<double> state(mj_stateSize(model, mjSTATE_INTEGRATION) + 3 * wire::kMaxHits);
   std::span<const double> hits;
   std::vector<mjvGeom> markers;
-  Request request{-1.};
-  request[wire::kHeightFlag] = show_scan;
+  Request request;
+  wire::Reply reply;
+  Panel panel;
+  request.show_scan = show_scan;
   const auto prefs = window_prefs();
   studio::Window window("MuJoCo Studio | ros2_control", prefs.width, prefs.height,
     {.gfx_mode = studio::GraphicsMode::FilamentOpenGl});
@@ -154,26 +172,32 @@ void display(int fd, mjModel * model, bool has_scan, bool show_scan)
 
   bool first_frame = true;
   while (window.NewFrame() == studio::Window::Status::kRunning) {
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape) && panel.selecting()) {
+      panel.cancel();
+    } else if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
       window.EndFrame();
       break;
     }
-    if (!synchronize(fd, request, state, hits)) {
+    if (!synchronize(fd, request, reply, state, hits)) {
       window.EndFrame();
       return;
     }
-    mj_setState(model, data.get(), state.data() + 2, mjSTATE_INTEGRATION);
+    mj_setState(model, data.get(), state.data(), mjSTATE_INTEGRATION);
     mj_forward(model, data.get());
-    request = controls(state[0], state[1], data->time, has_scan, show_scan);
+    request = controls(reply, data->time, has_scan, show_scan, panel);
     if (ImGui::IsKeyPressed(ImGuiKey_R)) {mjv_defaultFreeCamera(model, &camera);}
-    studio::MoveCameraWithMouse(model, &camera, false, studio::ReadImGuiCameraInput());
+    if (!panel.selecting()) {
+      studio::MoveCameraWithMouse(model, &camera, false, studio::ReadImGuiCameraInput());
+    }
     const int w = window.GetDrawableWidth(), h = window.GetDrawableHeight();
     if (w > 0 && h > 0) {
       height_markers(show_scan ? hits : std::span<const double>{}, markers);
+      const float aspect = window.GetDrawableAspectRatio();
+      view.camera = studio::ViewCamera(model, data.get(), &camera, aspect);
+      panel.pick(model, data.get(), view.camera, aspect, reply, request, markers);
       scene.Sync(model, data.get(), {0, 0, w, h}, &options, &perturb, &camera, markers);
       ui.Update();
       view.headlight->intensity = scene.GetHeadlightIntensity();
-      view.camera = studio::ViewCamera(model, data.get(), &camera, window.GetDrawableAspectRatio());
       views[1] = ui_view(renderer, w, h);
       renderer.ResizeRenderTarget(Renderer::kWindowRenderTarget, w, h);
       renderer.Render(views);

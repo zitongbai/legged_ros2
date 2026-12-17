@@ -2,6 +2,7 @@
 function(add_legged_studio)
   add_executable(legged_mujoco_studio
     "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/src/main.cpp"
+    "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/src/panel.cpp"
     "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/src/window.cpp")
   target_compile_features(legged_mujoco_studio PRIVATE cxx_std_20)
   target_include_directories(legged_mujoco_studio PRIVATE
